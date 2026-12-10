@@ -104,6 +104,30 @@ routerAdd(
       return { score: score, casadas: casadas, hits: hits }
     }
 
+    function segmentoDe(orgao, esfera) {
+      var o = norm(orgao)
+      if (o.indexOf('universidade') >= 0) return 'universidade'
+      if (
+        o.indexOf('instituto federal') >= 0 ||
+        o.indexOf('ifrs') >= 0 ||
+        o.indexOf('ifsc') >= 0 ||
+        o.indexOf('ifpr') >= 0 ||
+        o.indexOf('cefet') >= 0
+      )
+        return 'instituto federal'
+      if (
+        o.indexOf('prefeitura') >= 0 ||
+        o.indexOf('municipio de') >= 0 ||
+        o.indexOf('municipal') >= 0
+      ) {
+        return 'prefeitura'
+      }
+      if (o.indexOf('estado de') >= 0 || o.indexOf('secretaria de estado') >= 0)
+        return 'governo estadual'
+      if (esfera === 'F') return 'federal'
+      return 'outro'
+    }
+
     var perfis = $app.findRecordsByFilter('perfis_busca', 'ativo = true', 'created', 0, 0)
     var editais = $app.findRecordsByFilter('editais', '', 'created', 0, 0)
     var removidos = 0,
@@ -120,6 +144,8 @@ routerAdd(
       }
       mantidos++
       r.set('aderente', true)
+      var seg = segmentoDe(r.getString('orgao'), r.getString('esfera'))
+      if (seg) r.set('segmento', seg)
       r.set('score', novo.score)
       r.set('palavras_casadas', novo.casadas)
       r.set('perfis', novo.hits)

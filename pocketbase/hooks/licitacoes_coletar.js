@@ -177,6 +177,43 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
     return { ok: false, status: res.statusCode }
   }
 
+  // Classifica o órgão comprador. Universidade e instituto federal têm demanda
+  // recorrente (solar, carregador, manutenção de usina) e estão no PNCP.
+  function segmentoDe(orgao, esfera) {
+    var o = norm(orgao)
+    if (o.indexOf('universidade') >= 0 || o.indexOf('ufr') === 0 || o.indexOf(' univ') > 0)
+      return 'universidade'
+    if (
+      o.indexOf('instituto federal') >= 0 ||
+      o.indexOf('ifrs') >= 0 ||
+      o.indexOf('ifsc') >= 0 ||
+      o.indexOf('ifpr') >= 0 ||
+      o.indexOf('cefet') >= 0 ||
+      o.indexOf('instituto federal') >= 0
+    ) {
+      return 'instituto federal'
+    }
+    if (
+      o.indexOf('prefeitura') >= 0 ||
+      o.indexOf('municipio de') >= 0 ||
+      o.indexOf('municipal') >= 0
+    ) {
+      return 'prefeitura'
+    }
+    if (
+      o.indexOf('estado de') >= 0 ||
+      o.indexOf('governo do estado') >= 0 ||
+      o.indexOf('secretaria de estado') >= 0
+    ) {
+      return 'governo estadual'
+    }
+    if (esfera === 'F') {
+      if (o.indexOf('universidade') >= 0) return 'universidade'
+      return 'federal'
+    }
+    return 'outro'
+  }
+
   function salvar(item, perfis) {
     if (!item.numero_controle) return { novo: false }
     var sc = pontuar(item.objeto, item.uf, item.esfera, perfis)
@@ -196,6 +233,8 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
       r.set('esfera', item.esfera)
     r.set('uf', item.uf || '')
     r.set('municipio', item.municipio || '')
+    var seg = segmentoDe(item.orgao, item.esfera)
+    if (seg) r.set('segmento', seg)
     r.set('objeto', item.objeto || '')
     if (item.valor) r.set('valor_estimado', Number(item.valor))
     r.set('modalidade', item.modalidade || '')
