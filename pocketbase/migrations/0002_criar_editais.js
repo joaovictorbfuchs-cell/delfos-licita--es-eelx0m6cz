@@ -1,0 +1,66 @@
+migrate(
+  (app) => {
+    app.save(
+      new Collection({
+        name: 'editais',
+        type: 'base',
+        listRule: "@request.auth.id != ''",
+        viewRule: "@request.auth.id != ''",
+        createRule: "@request.auth.id != ''",
+        updateRule: "@request.auth.id != ''",
+        deleteRule: "@request.auth.id != ''",
+        fields: [
+          { name: 'chave_unica', type: 'text', required: true },
+          { name: 'fonte', type: 'text' },
+          { name: 'numero_controle', type: 'text' },
+          { name: 'orgao', type: 'text' },
+          { name: 'cnpj_orgao', type: 'text' },
+          {
+            name: 'esfera',
+            type: 'select',
+            values: ['F', 'E', 'M', 'N'],
+            maxSelect: 1,
+          },
+          { name: 'uf', type: 'text' },
+          { name: 'municipio', type: 'text' },
+          { name: 'objeto', type: 'text' },
+          { name: 'valor_estimado', type: 'number' },
+          { name: 'modalidade', type: 'text' },
+          { name: 'modo_disputa', type: 'text' },
+          { name: 'data_publicacao', type: 'date' },
+          { name: 'data_abertura', type: 'date' },
+          { name: 'data_encerramento', type: 'date' },
+          { name: 'link_origem', type: 'url' },
+          { name: 'link_processo', type: 'url' },
+          { name: 'situacao', type: 'text' },
+          { name: 'srp', type: 'bool' },
+          { name: 'aderente', type: 'bool' },
+          { name: 'score', type: 'number', onlyInt: true },
+          { name: 'palavras_casadas', type: 'json' },
+          { name: 'perfis', type: 'json' },
+          {
+            name: 'status',
+            type: 'select',
+            values: ['novo', 'analisar', 'participando', 'descartado', 'encerrado'],
+            maxSelect: 1,
+          },
+          { name: 'observacao', type: 'text' },
+          { name: 'itens', type: 'json' },
+          { name: 'anexos', type: 'json' },
+          { name: 'detalhe_em', type: 'date' },
+          { name: 'created', type: 'autodate', onCreate: true, onUpdate: false },
+          { name: 'updated', type: 'autodate', onCreate: true, onUpdate: true },
+        ],
+        indexes: [
+          'CREATE UNIQUE INDEX idx_editais_chave ON editais (chave_unica)',
+          'CREATE INDEX idx_editais_status ON editais (status, data_encerramento)',
+          'CREATE INDEX idx_editais_uf ON editais (uf, aderente)',
+          'CREATE INDEX idx_editais_pub ON editais (data_publicacao DESC)',
+        ],
+      }),
+    )
+  },
+  (app) => {
+    app.delete(app.findCollectionByNameOrId('editais'))
+  },
+)

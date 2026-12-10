@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T01:05:41.298Z",
+  "generatedAt": "2026-12-10T01:21:14.499Z",
   "collections": [
     {
       "name": "users",
@@ -29,19 +29,604 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
         "CREATE UNIQUE INDEX `idx_tokenKey__pb_users_auth_` ON `users` (`tokenKey`)",
         "CREATE UNIQUE INDEX `idx_email__pb_users_auth_` ON `users` (`email`) WHERE `email` != ''"
+      ]
+    },
+    {
+      "name": "fontes",
+      "type": "base",
+      "apiRules": {
+        "list": "",
+        "view": "",
+        "create": "",
+        "update": "",
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "chave",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "tipo",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "pncp",
+            "comprasgov",
+            "portal",
+            "diario",
+            "tribunal"
+          ]
+        },
+        {
+          "name": "url",
+          "type": "url",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cobertura",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ativa",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "ok",
+            "parcial",
+            "bloqueado",
+            "pendente"
+          ]
+        },
+        {
+          "name": "observacao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ultima_coleta",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "total_editais",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_fontes_chave ON fontes (chave)"
+      ]
+    },
+    {
+      "name": "perfis_busca",
+      "type": "base",
+      "apiRules": {
+        "list": "",
+        "view": "",
+        "create": "",
+        "update": "",
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "palavras_chave",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "palavras_excluir",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ufs",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "modalidades",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "valor_min",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "valor_max",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "dias_retrospectiva",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ativo",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": []
+    },
+    {
+      "name": "execucoes_coleta",
+      "type": "base",
+      "apiRules": {
+        "list": "",
+        "view": "",
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "inicio",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "fim",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "rodando",
+            "ok",
+            "parcial",
+            "erro"
+          ]
+        },
+        {
+          "name": "modo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "requisicoes",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "encontrados",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "novos",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "aderentes",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "atualizados",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "erro",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "detalhe",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_exec_inicio ON execucoes_coleta (inicio DESC)"
+      ]
+    },
+    {
+      "name": "editais",
+      "type": "base",
+      "apiRules": {
+        "list": "",
+        "view": "",
+        "create": "",
+        "update": "",
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "chave_unica",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "fonte",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "numero_controle",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "orgao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cnpj_orgao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "esfera",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "F",
+            "E",
+            "M",
+            "N"
+          ]
+        },
+        {
+          "name": "uf",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "municipio",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "objeto",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "valor_estimado",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "modalidade",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "modo_disputa",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "data_publicacao",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "data_abertura",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "data_encerramento",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "link_origem",
+          "type": "url",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "link_processo",
+          "type": "url",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "situacao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "srp",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "aderente",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "score",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "palavras_casadas",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "perfis",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "novo",
+            "analisar",
+            "participando",
+            "descartado",
+            "encerrado"
+          ]
+        },
+        {
+          "name": "observacao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "itens",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "anexos",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "detalhe_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        },
+        {
+          "name": "descricao_filtro",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "itens_resumo",
+          "type": "text",
+          "required": false,
+          "system": false
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_editais_chave ON editais (chave_unica)",
+        "CREATE INDEX idx_editais_status ON editais (status, data_encerramento)",
+        "CREATE INDEX idx_editais_uf ON editais (uf, aderente)",
+        "CREATE INDEX idx_editais_pub ON editais (data_publicacao DESC)"
+      ]
+    },
+    {
+      "name": "estado_coleta",
+      "type": "base",
+      "apiRules": {
+        "list": "",
+        "view": "",
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "chave",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "valor",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_estado_chave ON estado_coleta (chave)"
       ]
     }
   ]
