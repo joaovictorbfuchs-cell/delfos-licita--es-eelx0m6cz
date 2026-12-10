@@ -144,6 +144,10 @@ export async function rodarColeta(maxRequisicoes = 12) {
   })
 }
 
+export async function reprocessar() {
+  return pb.send('/backend/v1/licitacoes/reprocessar', { method: 'POST' })
+}
+
 export function moeda(v: number | null | undefined) {
   if (!v) return '—'
   return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
