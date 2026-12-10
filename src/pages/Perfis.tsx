@@ -81,8 +81,8 @@ export default function Perfis() {
         <div>
           <h1 className="text-lg font-semibold text-slate-900">Filtros de interesse</h1>
           <p className="text-xs text-slate-500">
-            O coletor usa estas palavras para separar o que interessa do resto. Sem filtro bom, o
-            radar vira ruído.
+            O coletor usa estas palavras para separar o que interessa do resto. Desligue um filtro
+            para parar de buscar aquele serviço: a regra fica guardada e volta com um clique.
           </p>
         </div>
         <Button onClick={() => setEditando({ ...vazio })}>
@@ -103,7 +103,7 @@ export default function Perfis() {
                   <div className="flex items-center gap-2">
                     <p className="font-medium text-slate-900">{p.nome}</p>
                     <Badge variant={p.ativo ? 'default' : 'secondary'}>
-                      {p.ativo ? 'ativo' : 'pausado'}
+                      {p.ativo ? 'no radar' : 'fora do radar'}
                     </Badge>
                     <Badge variant="outline">{(p.ufs || '').toUpperCase()}</Badge>
                     <Badge variant="outline">{p.dias_retrospectiva}d</Badge>
@@ -121,7 +121,7 @@ export default function Perfis() {
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <span className="text-[11px] text-slate-500">
-                    {p.ativo ? 'buscando' : 'pausado'}
+                    {p.ativo ? 'buscando' : 'não buscar'}
                   </span>
                   <Switch checked={p.ativo} onCheckedChange={() => alternar(p)} />
                   <Button size="sm" variant="outline" onClick={() => setEditando({ ...p })}>
