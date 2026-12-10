@@ -400,6 +400,7 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
             falhas++
           }
         }
+        if (!listaPub.length) lidos = lidos
         st.pub.p = st.pub.p < totPub ? st.pub.p + 1 : 1
         if (st.pub.p === 1) st.pub.mod++
       } else {
