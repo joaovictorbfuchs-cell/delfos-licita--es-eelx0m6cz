@@ -51,7 +51,7 @@ export default function Layout() {
         <Outlet />
       </main>
       <footer className="border-t bg-white py-3 text-center text-[11px] text-slate-500">
-        Fase 1 · coleta automática do PNCP a cada 25 minutos
+        Varredura automática a cada 5 minutos · Compras.gov.br (federal) e PNCP (todos os estados)
       </footer>
     </div>
   )
