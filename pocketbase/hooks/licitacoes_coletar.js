@@ -109,6 +109,8 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
     $app.save(r)
   }
 
+  // Regra do perfil: grupos separados por ';' precisam casar TODOS (E lógico);
+  // dentro do grupo, termos separados por '|' — basta um (OU lógico).
   function pontuar(objeto, uf, esfera, perfis) {
     var txt = norm(objeto)
     var score = 0,
@@ -118,24 +120,37 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
       var p = perfis[i]
       var ufs = listarUf(p.getString('ufs'))
       if (uf && ufs.length && ufs.indexOf(String(uf).toUpperCase()) < 0 && esfera !== 'F') continue
-      var chaves = listar(p.getString('palavras_chave'))
       var excluir = listar(p.getString('palavras_excluir'))
       var bloq = false
-      for (var x = 0; x < excluir.length; x++)
+      for (var x = 0; x < excluir.length; x++) {
         if (txt.indexOf(excluir[x]) >= 0) {
           bloq = true
           break
         }
-      if (bloq) continue
-      var s = 0,
-        achou = []
-      for (var k = 0; k < chaves.length; k++) {
-        if (txt.indexOf(chaves[k]) >= 0) {
-          s += ehForte(chaves[k]) ? 3 : 1
-          achou.push(chaves[k])
-        }
       }
-      if (s > 0) {
+      if (bloq) continue
+      var grupos = String(p.getString('palavras_chave') || '').split(';')
+      var tudoOk = true,
+        s = 0,
+        achou = []
+      for (var g = 0; g < grupos.length; g++) {
+        var termos = String(grupos[g]).split('|')
+        var umAchou = null
+        for (var k = 0; k < termos.length; k++) {
+          var t = norm(termos[k]).trim()
+          if (t.length >= 4 && txt.indexOf(t) >= 0) {
+            umAchou = t
+            break
+          }
+        }
+        if (!umAchou) {
+          tudoOk = false
+          break
+        }
+        s += ehForte(umAchou) ? 3 : 1
+        achou.push(umAchou)
+      }
+      if (tudoOk && achou.length) {
         score += s
         hits.push(p.getString('nome'))
         for (var a = 0; a < achou.length; a++)
@@ -261,7 +276,12 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
       var us = listarUf(perfis[i].getString('ufs'))
       for (var a = 0; a < us.length; a++) if (estados.indexOf(us[a]) < 0) estados.push(us[a])
     }
-    if (!estados.length) estados = ['RS', 'SC', 'PR']
+    var CURINGA = ['RS', 'SC', 'PR']
+    if (!estados.length) estados = CURINGA.slice(0)
+    else {
+      for (var c = 0; c < CURINGA.length; c++)
+        if (estados.indexOf(CURINGA[c]) < 0) estados.push(CURINGA[c])
+    }
 
     var hoje = new Date()
     var janelaPub = [ymd(new Date(hoje.getTime() - 86400000)), ymd(hoje)]
