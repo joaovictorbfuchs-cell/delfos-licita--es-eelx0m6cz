@@ -141,14 +141,14 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
     return { score: score, casadas: casadas, hits: hits }
   }
 
-  function fetchJson(url) {
+  function fetchJson(url, seg) {
     var res
     try {
       res = $http.send({
         url: url,
         method: 'GET',
         headers: { Accept: 'application/json' },
-        timeout: 20,
+        timeout: seg || 25,
       })
     } catch (err) {
       return { ok: false, status: 0 }
@@ -263,7 +263,11 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
     var limiteProposta = ymd(new Date(hoje.getTime() + 45 * 86400000))
     var janelaPub = [ymd(new Date(hoje.getTime() - 86400000)), ymd(hoje)]
 
-    var st = { pub: { dia: 0, mod: 0, p: 1 }, prop: { uf: 0, p: 1 } }
+    var st = {
+      pub: { dia: 0, mod: 0, p: 1 },
+      ufpub: { uf: 0, dia: 0, mod: 0, p: 1 },
+      prop: { uf: 0, p: 1 },
+    }
     try {
       var salvo = JSON.parse(lerEstado('cursor_v2', '{}'))
       if (salvo && salvo.pub) st = salvo
@@ -279,8 +283,72 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
 
     while (reqs < maxReq) {
       if (new Date().getTime() - t0 > prazoMs) break
-      var alvo = reqs % 2 === 0 ? 'pub' : 'prop'
+      var alvo = reqs % 4 === 3 ? 'prop' : reqs % 2 === 1 ? 'ufpub' : 'pub'
 
+      if (alvo === 'ufpub') {
+        if (st.ufpub.mod >= modsPub.length) {
+          st.ufpub.mod = 0
+          st.ufpub.dia++
+        }
+        if (st.ufpub.dia >= janelaPub.length) {
+          st.ufpub.dia = 0
+          st.ufpub.uf++
+        }
+        if (st.ufpub.uf >= estados.length) st.ufpub = { uf: 0, dia: 0, mod: 0, p: 1 }
+        var diaU = janelaPub[st.ufpub.dia]
+        var urlU =
+          'https://pncp.gov.br/api/consulta/v1/contratacoes/publicacao?dataInicial=' +
+          diaU +
+          '&dataFinal=' +
+          diaU +
+          '&codigoModalidadeContratacao=' +
+          modsPub[st.ufpub.mod] +
+          '&uf=' +
+          estados[st.ufpub.uf] +
+          '&pagina=' +
+          st.ufpub.p +
+          '&tamanhoPagina=50'
+        var ru = fetchJson(urlU, 50)
+        reqs++
+        if (!ru.ok) {
+          falhas++
+          log.push(
+            'ufpub ' +
+              estados[st.ufpub.uf] +
+              ' m' +
+              modsPub[st.ufpub.mod] +
+              ' p' +
+              st.ufpub.p +
+              ' HTTP ' +
+              ru.status,
+          )
+          st.ufpub.tent = (st.ufpub.tent || 0) + 1
+          if (st.ufpub.tent >= 2) {
+            st.ufpub.tent = 0
+            st.ufpub.p = 1
+            st.ufpub.mod++
+          }
+          gravarEstado('cursor_v2', JSON.stringify(st))
+          continue
+        }
+        st.ufpub.tent = 0
+        var listaU = (ru.json && ru.json.data) || []
+        var totU = parseInt((ru.json && ru.json.totalPaginas) || 1, 10)
+        paginas++
+        for (var z = 0; z < listaU.length; z++) {
+          lidos++
+          try {
+            if (salvar(doPncp(listaU[z]), perfis).novo) novos++
+          } catch (_) {
+            falhas++
+          }
+        }
+        st.ufpub.p = st.ufpub.p < totU && st.ufpub.p < 60 ? st.ufpub.p + 1 : 1
+        if (st.ufpub.p === 1) st.ufpub.mod++
+        gravarEstado('cursor_v2', JSON.stringify(st))
+        sleep(200)
+        continue
+      }
       if (alvo === 'pub') {
         if (st.pub.mod >= modsPub.length) {
           st.pub.mod = 0
@@ -307,10 +375,16 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
         if (!rp.ok) {
           falhas++
           log.push('pub ' + modsPub[st.pub.mod] + ' p' + st.pub.p + ' HTTP ' + rp.status)
-          st.pub.p = 1
-          st.pub.mod++
+          st.pub.tent = (st.pub.tent || 0) + 1
+          if (st.pub.tent >= 2) {
+            st.pub.tent = 0
+            st.pub.p = 1
+            st.pub.mod++
+          }
+          gravarEstado('cursor_v2', JSON.stringify(st))
           continue
         }
+        st.pub.tent = 0
         var listaPub = (rp.json && rp.json.resultado) || []
         var totPub = parseInt((rp.json && rp.json.totalPaginas) || 1, 10)
         paginas++
@@ -335,15 +409,21 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
           '&pagina=' +
           st.prop.p +
           '&tamanhoPagina=50'
-        var rr = fetchJson(urlProp)
+        var rr = fetchJson(urlProp, 50)
         reqs++
         if (!rr.ok) {
           falhas++
           log.push('prop ' + uf + ' p' + st.prop.p + ' HTTP ' + rr.status)
-          st.prop.p = 1
-          st.prop.uf++
+          st.prop.tent = (st.prop.tent || 0) + 1
+          if (st.prop.tent >= 2) {
+            st.prop.tent = 0
+            st.prop.p = 1
+            st.prop.uf++
+          }
+          gravarEstado('cursor_v2', JSON.stringify(st))
           continue
         }
+        st.prop.tent = 0
         var listaProp = (rr.json && rr.json.data) || []
         var totProp = parseInt((rr.json && rr.json.totalPaginas) || 1, 10)
         paginas++
