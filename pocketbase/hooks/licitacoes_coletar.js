@@ -181,8 +181,12 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
     r.set('data_publicacao', dataSegura(it.dataPublicacaoPncp))
     r.set('data_abertura', dataSegura(it.dataAberturaProposta))
     r.set('data_encerramento', dataSegura(it.dataEncerramentoProposta))
-    r.set('link_origem', it.linkSistemaOrigem || it.linkProcessoEletronico || '')
-    r.set('link_processo', it.linkProcessoEletronico || '')
+    var urlOk = function (v) {
+      var t = String(v || '').trim()
+      return /^https?:\/\/\S+$/.test(t) ? t : ''
+    }
+    r.set('link_origem', urlOk(it.linkSistemaOrigem) || urlOk(it.linkProcessoEletronico))
+    r.set('link_processo', urlOk(it.linkProcessoEletronico))
     r.set('situacao', it.situacaoCompraNome || '')
     r.set('srp', it.srp === true)
     r.set('aderente', score.score > 0)
@@ -272,9 +276,14 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
         totalPaginas = parseInt(d2.totalPaginas || 1, 10)
         for (var q = 0; q < d2.data.length; q++) {
           encontrados++
-          var s = salvarEdital(d2.data[q], perfis)
-          if (s.novo) novos++
-          if (s.aderente) aderentes++
+          try {
+            var s = salvarEdital(d2.data[q], perfis)
+            if (s.novo) novos++
+            if (s.aderente) aderentes++
+          } catch (eItem) {
+            erros++
+            $app.logger().warn('edital ignorado', 'motivo', String(eItem))
+          }
         }
         pagina++
         sleep(350)
