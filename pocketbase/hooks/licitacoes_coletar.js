@@ -507,9 +507,9 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
       'paginas ' +
         paginas +
         ' | federal ' +
-        janelaPub[st.pub.dia] +
+        janelaPub[Math.min(st.pub.dia, janelaPub.length - 1)] +
         ' mod' +
-        modsPub[st.pub.mod] +
+        (modsPub[Math.min(st.pub.mod, modsPub.length - 1)] || '-') +
         ' p' +
         st.pub.p +
         ' | propostas ' +
