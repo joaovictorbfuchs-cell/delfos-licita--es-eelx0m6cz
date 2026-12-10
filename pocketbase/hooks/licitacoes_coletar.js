@@ -507,6 +507,9 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
   const secret = $secrets.get('LICITA_CRON_SECRET')
   const token = e.request.header.get('X-Cron-Secret') || ''
   const doCron = secret && token === secret
+  if (!doCron && !e.auth) {
+    return e.json(401, { error: 'nao autorizado' })
+  }
   if (!doCron) {
     // botão do app: no máximo uma rodada a cada 40 s
     const ultimo = parseInt(lerEstado('ultimo_botao', '0'), 10) || 0
