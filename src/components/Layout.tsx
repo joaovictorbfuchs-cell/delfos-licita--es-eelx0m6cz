@@ -1,6 +1,8 @@
-import { NavLink, Outlet } from 'react-router-dom'
-import { FileSearch, SlidersHorizontal, Radio } from 'lucide-react'
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { FileSearch, SlidersHorizontal, Radio, LogOut } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import pb from '@/lib/pocketbase/client'
+import { Button } from '@/components/ui/button'
 
 const abas = [
   { para: '/', rotulo: 'Triagem', icone: FileSearch },
@@ -9,6 +11,14 @@ const abas = [
 ]
 
 export default function Layout() {
+  const navegar = useNavigate()
+  const usuario = pb.authStore.record
+
+  function sair() {
+    pb.authStore.clear()
+    navegar('/login', { replace: true })
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-slate-50">
       <header className="border-b bg-white">
@@ -45,13 +55,19 @@ export default function Layout() {
               )
             })}
           </nav>
+          <div className="ml-auto flex items-center gap-2">
+            {usuario?.email && <span className="text-[11px] text-slate-500">{usuario.email}</span>}
+            <Button size="sm" variant="ghost" onClick={sair}>
+              <LogOut className="mr-1 h-4 w-4" /> sair
+            </Button>
+          </div>
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
         <Outlet />
       </main>
       <footer className="border-t bg-white py-3 text-center text-[11px] text-slate-500">
-        Varredura automática a cada 5 minutos · Compras.gov.br (federal) e PNCP (todos os estados)
+        Varredura automática a cada 5 minutos · Compras.gov.br (federal) e PNCP (RS, SC e PR)
       </footer>
     </div>
   )

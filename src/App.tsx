@@ -1,5 +1,5 @@
 /* Main App Component - Handles routing (using react-router-dom), query client and other providers - use this file to add all routes */
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Toaster } from '@/components/ui/toaster'
 import { Toaster as Sonner } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -8,6 +8,17 @@ import NotFound from './pages/NotFound'
 import Layout from './components/Layout'
 import Perfis from './pages/Perfis'
 import Fontes from './pages/Fontes'
+import Login from './pages/Login'
+import pb from '@/lib/pocketbase/client'
+
+// Sem sessão válida, qualquer rota cai no login.
+const Protegido = ({ children }: { children: React.ReactNode }) => {
+  const local = useLocation()
+  if (!pb.authStore.isValid) {
+    return <Navigate to="/login" replace state={{ de: local.pathname }} />
+  }
+  return <>{children}</>
+}
 
 const App = () => (
   <BrowserRouter>
@@ -15,7 +26,14 @@ const App = () => (
       <Toaster />
       <Sonner />
       <Routes>
-        <Route element={<Layout />}>
+        <Route path="/login" element={<Login />} />
+        <Route
+          element={
+            <Protegido>
+              <Layout />
+            </Protegido>
+          }
+        >
           <Route path="/" element={<Index />} />
           <Route path="/perfis" element={<Perfis />} />
           <Route path="/fontes" element={<Fontes />} />

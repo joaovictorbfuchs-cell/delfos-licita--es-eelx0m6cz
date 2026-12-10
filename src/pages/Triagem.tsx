@@ -114,13 +114,15 @@ export default function Triagem() {
     setColetando(true)
     try {
       const r = (await rodarColeta(14)) as {
-        encontrados?: number
+        lidos?: number
         novos?: number
-        aderentes?: number
+        aguarde?: boolean
       }
       toast({
-        title: 'Coleta executada',
-        description: `${r.encontrados ?? 0} editais lidos, ${r.novos ?? 0} novos, ${r.aderentes ?? 0} aderentes.`,
+        title: r.aguarde ? 'Aguarde alguns segundos' : 'Varredura executada',
+        description: r.aguarde
+          ? 'Ela roda sozinha a cada 5 minutos; este botão só antecipa uma rodada.'
+          : `${r.lidos ?? 0} editais lidos, ${r.novos ?? 0} novos aderentes.`,
       })
       await Promise.all([carregar(), carregarNumeros()])
     } catch (err) {

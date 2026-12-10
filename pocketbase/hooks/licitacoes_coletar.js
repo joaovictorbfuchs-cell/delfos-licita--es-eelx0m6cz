@@ -73,35 +73,7 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
     return /^https?:\/\/[^\s]+$/.test(t) ? t : ''
   }
 
-  var TODAS_UFS = [
-    'RS',
-    'SC',
-    'PR',
-    'SP',
-    'MG',
-    'RJ',
-    'BA',
-    'GO',
-    'PE',
-    'CE',
-    'ES',
-    'MT',
-    'MS',
-    'PB',
-    'RN',
-    'AL',
-    'PI',
-    'MA',
-    'SE',
-    'TO',
-    'RO',
-    'AC',
-    'AM',
-    'AP',
-    'RR',
-    'PA',
-    'DF',
-  ]
+  var TODAS_UFS = ['RS', 'SC', 'PR']
 
   function dois(n) {
     return n < 10 ? '0' + n : '' + n
