@@ -270,7 +270,11 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
     }
     try {
       var salvo = JSON.parse(lerEstado('cursor_v2', '{}'))
-      if (salvo && salvo.pub) st = salvo
+      if (salvo && salvo.pub && salvo.prop) {
+        st.pub = salvo.pub
+        st.prop = salvo.prop
+        if (salvo.ufpub) st.ufpub = salvo.ufpub
+      }
     } catch (_) {}
 
     var modsPub = ['6', '4', '8', '9']
