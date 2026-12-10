@@ -504,7 +504,23 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
 
   const secret = $secrets.get('LICITA_CRON_SECRET')
   const token = e.request.header.get('X-Cron-Secret') || ''
-  if (!e.auth && !(secret && token === secret)) return e.json(401, { error: 'nao autorizado' })
+  const doCron = secret && token === secret
+  if (!doCron) {
+    // botão do app: no máximo uma rodada a cada 40 s
+    const ultimo = parseInt(lerEstado('ultimo_botao', '0'), 10) || 0
+    if (new Date().getTime() - ultimo < 40000) {
+      return e.json(200, {
+        requisicoes: 0,
+        lidos: 0,
+        novos: 0,
+        total: $app.countRecords('editais'),
+        aguarde: true,
+        falhas: 0,
+        erros: ['aguarde alguns segundos para buscar de novo'],
+      })
+    }
+    gravarEstado('ultimo_botao', String(new Date().getTime()))
+  }
   const corpo = e.requestInfo().body || {}
   const pedido = parseInt(corpo.max_requisicoes || 8, 10) || 8
   const prazo = Math.min(parseInt(corpo.prazo_ms || 25000, 10) || 25000, 60000)
