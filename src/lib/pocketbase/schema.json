@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T02:03:29.557Z",
+  "generatedAt": "2026-12-10T02:05:35.611Z",
   "collections": [
     {
       "name": "users",
@@ -29,14 +29,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -72,7 +77,13 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["pncp", "comprasgov", "portal", "diario", "tribunal"]
+          "selectValues": [
+            "pncp",
+            "comprasgov",
+            "portal",
+            "diario",
+            "tribunal"
+          ]
         },
         {
           "name": "url",
@@ -97,7 +108,12 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["ok", "parcial", "bloqueado", "pendente"]
+          "selectValues": [
+            "ok",
+            "parcial",
+            "bloqueado",
+            "pendente"
+          ]
         },
         {
           "name": "observacao",
@@ -122,17 +138,24 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
-      "indexes": ["CREATE UNIQUE INDEX idx_fontes_chave ON fontes (chave)"]
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_fontes_chave ON fontes (chave)"
+      ]
     },
     {
       "name": "perfis_busca",
@@ -204,14 +227,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": []
@@ -244,7 +272,12 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["rodando", "ok", "parcial", "erro"]
+          "selectValues": [
+            "rodando",
+            "ok",
+            "parcial",
+            "erro"
+          ]
         },
         {
           "name": "modo",
@@ -299,17 +332,24 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
-      "indexes": ["CREATE INDEX idx_exec_inicio ON execucoes_coleta (inicio DESC)"]
+      "indexes": [
+        "CREATE INDEX idx_exec_inicio ON execucoes_coleta (inicio DESC)"
+      ]
     },
     {
       "name": "editais",
@@ -357,7 +397,12 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["F", "E", "M", "N"]
+          "selectValues": [
+            "F",
+            "E",
+            "M",
+            "N"
+          ]
         },
         {
           "name": "uf",
@@ -466,7 +511,13 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["novo", "analisar", "participando", "descartado", "encerrado"]
+          "selectValues": [
+            "novo",
+            "analisar",
+            "participando",
+            "descartado",
+            "encerrado"
+          ]
         },
         {
           "name": "observacao",
@@ -497,14 +548,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "descricao_filtro",
@@ -554,17 +610,24 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
-      "indexes": ["CREATE UNIQUE INDEX idx_estado_chave ON estado_coleta (chave)"]
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_estado_chave ON estado_coleta (chave)"
+      ]
     }
   ]
 }
