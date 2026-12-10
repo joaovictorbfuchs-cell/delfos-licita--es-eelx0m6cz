@@ -1,6 +1,8 @@
-// Coleta de licitações — PNCP nacional + Compras.gov.br federal.
-// Varredura contínua com cursor em estado_coleta: cada execução continua de onde parou.
-// Neste runtime nenhum identificador de topo é visível dentro dos callbacks.
+// Coleta de licitações — duas frentes:
+//  1) Compras.gov.br (federal, rápido) varrendo publicação por dia e modalidade;
+//  2) PNCP nacional por UF, só contratações com proposta ainda aberta.
+// Cursor em estado_coleta faz cada execução continuar de onde a anterior parou.
+// Neste runtime nenhum identificador de topo é visível dentro do callback.
 routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
   function norm(s) {
     s = String(s || '').toLowerCase()
@@ -26,6 +28,18 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
     return out
   }
 
+  function listarUf(txt) {
+    var out = []
+    var parts = String(txt || '')
+      .toUpperCase()
+      .split(',')
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i].replace(/[^A-Z]/g, '')
+      if (p.length === 2) out.push(p)
+    }
+    return out
+  }
+
   var FORTES = [
     'fotovoltaic',
     'energia solar',
@@ -41,27 +55,14 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
     'iluminacao publica',
     'luminaria led',
     'eficiencia energetica',
-    'energia fotovoltaic',
   ]
-
-  function listarUf(txt) {
-    var out = []
-    var parts = String(txt || '')
-      .toUpperCase()
-      .split(',')
-    for (var i = 0; i < parts.length; i++) {
-      var p = parts[i].replace(/[^A-Z]/g, '')
-      if (p.length === 2) out.push(p)
-    }
-    return out
-  }
 
   function ehForte(p) {
     for (var i = 0; i < FORTES.length; i++) if (p.indexOf(FORTES[i]) >= 0) return true
     return false
   }
 
-  function normData(v) {
+  function dataIso(v) {
     if (!v) return ''
     var s = String(v)
     return s.length >= 10 ? s.substring(0, 10) + 'T00:00:00.000Z' : ''
@@ -78,11 +79,15 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
   function ymd(d) {
     return '' + d.getFullYear() + dois(d.getMonth() + 1) + dois(d.getDate())
   }
+  function isoDia(d) {
+    return ymd(d).substring(0, 4) + '-' + ymd(d).substring(4, 6) + '-' + ymd(d).substring(6, 8)
+  }
 
   function lerEstado(chave, padrao) {
     try {
-      var r = $app.findFirstRecordByData('estado_coleta', 'chave', chave)
-      return r.getString('valor') || padrao
+      return (
+        $app.findFirstRecordByData('estado_coleta', 'chave', chave).getString('valor') || padrao
+      )
     } catch (_) {
       return padrao
     }
@@ -137,61 +142,52 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
   }
 
   function fetchJson(url) {
-    for (var i = 0; i < 2; i++) {
-      var res
-      try {
-        res = $http.send({
-          url: url,
-          method: 'GET',
-          headers: { Accept: 'application/json' },
-          timeout: 25,
-        })
-      } catch (err) {
-        sleep(800)
-        continue
-      }
-      if (res.statusCode === 200) return { ok: true, json: res.json }
-      if (res.statusCode === 204) return { ok: true, json: null }
-      if (res.statusCode === 429 || res.statusCode === 403 || res.statusCode >= 500) {
-        sleep(1500)
-        continue
-      }
-      return { ok: false, status: res.statusCode }
+    var res
+    try {
+      res = $http.send({
+        url: url,
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        timeout: 20,
+      })
+    } catch (err) {
+      return { ok: false, status: 0 }
     }
-    return { ok: false, status: 0 }
+    if (res.statusCode === 200) return { ok: true, json: res.json }
+    if (res.statusCode === 204) return { ok: true, json: null }
+    return { ok: false, status: res.statusCode }
   }
 
-  function salvar(it, perfis) {
-    var numero = String(it.numero_controle || '')
-    if (!numero) return { novo: false, aderente: false }
-    var sc = pontuar(it.objeto, it.uf, it.esfera, perfis)
-    if (sc.score <= 0) return { novo: false, aderente: false }
-    var chave = 'pncp:' + numero
+  function salvar(item, perfis) {
+    if (!item.numero_controle) return { novo: false }
+    var sc = pontuar(item.objeto, item.uf, item.esfera, perfis)
+    if (sc.score <= 0) return { novo: false }
+    var chave = 'pncp:' + item.numero_controle
     var existente = null
     try {
       existente = $app.findFirstRecordByData('editais', 'chave_unica', chave)
     } catch (_) {}
     var r = existente || new Record($app.findCollectionByNameOrId('editais'))
     r.set('chave_unica', chave)
-    r.set('fonte', it.fonte || 'pncp')
-    r.set('numero_controle', numero)
-    r.set('orgao', it.orgao)
-    r.set('cnpj_orgao', it.cnpj || '')
-    if (it.esfera === 'F' || it.esfera === 'E' || it.esfera === 'M' || it.esfera === 'N')
-      r.set('esfera', it.esfera)
-    r.set('uf', it.uf || '')
-    r.set('municipio', it.municipio || '')
-    r.set('objeto', it.objeto || '')
-    if (it.valor) r.set('valor_estimado', Number(it.valor))
-    r.set('modalidade', it.modalidade || '')
-    r.set('modo_disputa', it.modo || '')
-    r.set('data_publicacao', normData(it.publicado))
-    r.set('data_abertura', normData(it.abertura))
-    r.set('data_encerramento', normData(it.encerra))
-    r.set('link_origem', urlOk(it.link_origem))
-    r.set('link_processo', urlOk(it.link_processo))
-    r.set('situacao', it.situacao || '')
-    r.set('srp', it.srp === true)
+    r.set('fonte', item.fonte)
+    r.set('numero_controle', item.numero_controle)
+    r.set('orgao', item.orgao)
+    r.set('cnpj_orgao', item.cnpj || '')
+    if (item.esfera === 'F' || item.esfera === 'E' || item.esfera === 'M' || item.esfera === 'N')
+      r.set('esfera', item.esfera)
+    r.set('uf', item.uf || '')
+    r.set('municipio', item.municipio || '')
+    r.set('objeto', item.objeto || '')
+    if (item.valor) r.set('valor_estimado', Number(item.valor))
+    r.set('modalidade', item.modalidade || '')
+    r.set('modo_disputa', item.modo || '')
+    r.set('data_publicacao', dataIso(item.publicado))
+    r.set('data_abertura', dataIso(item.abertura))
+    r.set('data_encerramento', dataIso(item.encerra))
+    r.set('link_origem', urlOk(item.link_origem))
+    r.set('link_processo', urlOk(item.link_processo))
+    r.set('situacao', item.situacao || '')
+    r.set('srp', item.srp === true)
     r.set('aderente', true)
     r.set('score', sc.score)
     r.set('palavras_casadas', sc.casadas)
@@ -199,14 +195,14 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
     r.set('descricao_filtro', sc.casadas.join(', '))
     if (!existente) r.set('status', 'novo')
     $app.save(r)
-    return { novo: !existente, aderente: true }
+    return { novo: !existente }
   }
 
-  function doPncp(it, fonte) {
+  function doPncp(it) {
     var uni = it.unidadeOrgao || {}
     var org = it.orgaoEntidade || {}
     return {
-      fonte: fonte || 'pncp',
+      fonte: 'pncp',
       numero_controle: it.numeroControlePNCP,
       orgao: org.razaoSocial || uni.nomeUnidade || '',
       cnpj: org.cnpj || '',
@@ -246,180 +242,132 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
       encerra: it.dataEncerramentoPropostaPncp,
       link_origem: n ? 'https://pncp.gov.br/app/editais/' + n.replace('/', '-') : '',
       link_processo: '',
-      situacao: it.situacaoCompraNome || '',
+      situacao: it.situacaoCompraNomePncp || '',
       srp: it.srp === true,
     }
   }
 
   function rodar(maxReq, prazoMs) {
-    var inicio = new Date().getTime()
+    var t0 = new Date().getTime()
     var perfis = $app.findRecordsByFilter('perfis_busca', 'ativo = true', 'created', 0, 0)
     if (!perfis.length) return { erro: 'nenhum perfil ativo' }
 
-    var modalidades = []
+    var estados = []
     for (var i = 0; i < perfis.length; i++) {
-      var ms = String(perfis[i].getString('modalidades') || '').split(',')
-      for (var b = 0; b < ms.length; b++) {
-        var mm = String(ms[b]).trim()
-        if (mm && modalidades.indexOf(mm) < 0) modalidades.push(mm)
-      }
+      var us = listarUf(perfis[i].getString('ufs'))
+      for (var a = 0; a < us.length; a++) if (estados.indexOf(us[a]) < 0) estados.push(us[a])
     }
-    if (!modalidades.length) modalidades = ['4', '5', '6', '7', '8', '9']
-
-    var dias = 3
-    for (var d = 0; d < perfis.length; d++) {
-      var dv = perfis[d].getInt('dias_retrospectiva')
-      if (dv > dias) dias = dv
-    }
-    if (dias > 10) dias = 10
+    if (!estados.length) estados = ['RS', 'SC', 'PR']
 
     var hoje = new Date()
-    var janela = []
-    for (var k = dias - 1; k >= 0; k--) {
-      var dt = new Date(hoje.getTime() - k * 86400000)
-      janela.push(ymd(dt))
-    }
+    var limiteProposta = ymd(new Date(hoje.getTime() + 45 * 86400000))
+    var janelaPub = [ymd(new Date(hoje.getTime() - 86400000)), ymd(hoje)]
 
-    var fontes = [
-      { chave: 'pncp', mods: modalidades, base: 'https://pncp.gov.br/api/consulta/v1' },
-      {
-        chave: 'comprasgov',
-        mods: ['4', '5', '6', '7', '8', '9'],
-        base: 'https://dadosabertos.compras.gov.br',
-      },
-    ]
+    var st = { pub: { dia: 0, mod: 0, p: 1 }, prop: { uf: 0, p: 1 } }
+    try {
+      var salvo = JSON.parse(lerEstado('cursor_v2', '{}'))
+      if (salvo && salvo.pub) st = salvo
+    } catch (_) {}
 
-    var cursorRaw = lerEstado('cursor', '')
-    var cur = { f: 0, d: 0, m: 0, p: 1 }
-    if (cursorRaw) {
-      try {
-        var c = JSON.parse(cursorRaw)
-        if (c && typeof c.f === 'number' && c.janela === janela.join(',')) {
-          cur = { f: c.f || 0, d: c.d || 0, m: c.m || 0, p: c.p || 1 }
-        }
-      } catch (_) {}
-    }
-
+    var modsPub = ['6', '4', '8', '9']
     var reqs = 0,
       lidos = 0,
       novos = 0,
-      aderentes = 0,
-      falhas = 0,
-      paginas = 0
-    var parou = false,
-      voltaCompleta = false
+      paginas = 0,
+      falhas = 0
+    var log = []
 
-    while (reqs < maxReq && !parou) {
-      if (new Date().getTime() - inicio > prazoMs) {
-        parou = true
-        break
-      }
-      if (cur.f >= fontes.length) {
-        voltaCompleta = true
-        cur = { f: 0, d: 0, m: 0, p: 1 }
-        continue
-      }
-      var fonte = fontes[cur.f]
-      if (cur.m >= fonte.mods.length) {
-        cur.m = 0
-        cur.d++
-      }
-      if (cur.d >= janela.length) {
-        cur.d = 0
-        cur.f++
-      }
-      if (cur.f >= fontes.length) continue
+    while (reqs < maxReq) {
+      if (new Date().getTime() - t0 > prazoMs) break
+      var alvo = reqs % 2 === 0 ? 'pub' : 'prop'
 
-      fonte = fontes[cur.f]
-      var dia = janela[cur.d]
-      var mod = fonte.mods[cur.m]
-
-      var url,
-        totalPag = 1
-      if (fonte.chave === 'pncp') {
-        url =
-          fonte.base +
-          '/contratacoes/publicacao?dataInicial=' +
-          dia +
-          '&dataFinal=' +
-          dia +
-          '&codigoModalidadeContratacao=' +
-          mod +
-          '&pagina=' +
-          cur.p +
-          '&tamanhoPagina=50'
-      } else {
+      if (alvo === 'pub') {
+        if (st.pub.mod >= modsPub.length) {
+          st.pub.mod = 0
+          st.pub.dia++
+        }
+        if (st.pub.dia >= janelaPub.length) {
+          st.pub = { dia: 0, mod: 0, p: 1 }
+        }
+        var dia = janelaPub[st.pub.dia]
         var iso = dia.substring(0, 4) + '-' + dia.substring(4, 6) + '-' + dia.substring(6, 8)
-        url =
-          fonte.base +
-          '/modulo-contratacoes/1_consultarContratacoes_PNCP_14133?dataPublicacaoPncpInicial=' +
+        var urlPub =
+          'https://dadosabertos.compras.gov.br/modulo-contratacoes/1_consultarContratacoes_PNCP_14133' +
+          '?dataPublicacaoPncpInicial=' +
           iso +
           '&dataPublicacaoPncpFinal=' +
           iso +
           '&codigoModalidade=' +
-          mod +
+          modsPub[st.pub.mod] +
           '&pagina=' +
-          cur.p +
+          st.pub.p +
           '&tamanhoPagina=50'
-      }
-
-      var r = fetchJson(url)
-      reqs++
-      if (!r.ok) {
-        falhas++
-        cur.p = 1
-        cur.m++
-        continue
-      }
-
-      var lista = null
-      if (r.json) lista = fonte.chave === 'pncp' ? r.json.data : r.json.resultado
-      if (r.json)
-        totalPag = parseInt(
-          (fonte.chave === 'pncp' ? r.json.totalPaginas : r.json.totalPaginas) || 1,
-          10,
-        )
-      if (!lista || !lista.length) {
-        cur.p = 1
-        cur.m++
-        continue
-      }
-
-      paginas++
-      for (var q = 0; q < lista.length; q++) {
-        lidos++
-        var item = fonte.chave === 'pncp' ? doPncp(lista[q]) : doComprasGov(lista[q])
-        try {
-          var s = salvar(item, perfis)
-          if (s.novo) novos++
-          if (s.aderente) aderentes++
-        } catch (eItem) {
+        var rp = fetchJson(urlPub)
+        reqs++
+        if (!rp.ok) {
           falhas++
+          log.push('pub ' + modsPub[st.pub.mod] + ' p' + st.pub.p + ' HTTP ' + rp.status)
+          st.pub.p = 1
+          st.pub.mod++
+          continue
         }
-      }
-
-      if (cur.p < totalPag && cur.p < 80) {
-        cur.p++
-        sleep(150)
+        var listaPub = (rp.json && rp.json.resultado) || []
+        var totPub = parseInt((rp.json && rp.json.totalPaginas) || 1, 10)
+        paginas++
+        for (var q = 0; q < listaPub.length; q++) {
+          lidos++
+          try {
+            if (salvar(doComprasGov(listaPub[q]), perfis).novo) novos++
+          } catch (_) {
+            falhas++
+          }
+        }
+        st.pub.p = st.pub.p < totPub ? st.pub.p + 1 : 1
+        if (st.pub.p === 1) st.pub.mod++
       } else {
-        cur.p = 1
-        cur.m++
+        if (st.prop.uf >= estados.length) st.prop = { uf: 0, p: 1 }
+        var uf = estados[st.prop.uf]
+        var urlProp =
+          'https://pncp.gov.br/api/consulta/v1/contratacoes/proposta?dataFinal=' +
+          limiteProposta +
+          '&uf=' +
+          uf +
+          '&pagina=' +
+          st.prop.p +
+          '&tamanhoPagina=50'
+        var rr = fetchJson(urlProp)
+        reqs++
+        if (!rr.ok) {
+          falhas++
+          log.push('prop ' + uf + ' p' + st.prop.p + ' HTTP ' + rr.status)
+          st.prop.p = 1
+          st.prop.uf++
+          continue
+        }
+        var listaProp = (rr.json && rr.json.data) || []
+        var totProp = parseInt((rr.json && rr.json.totalPaginas) || 1, 10)
+        paginas++
+        for (var w = 0; w < listaProp.length; w++) {
+          lidos++
+          try {
+            if (salvar(doPncp(listaProp[w]), perfis).novo) novos++
+          } catch (_) {
+            falhas++
+          }
+        }
+        st.prop.p = st.prop.p < totProp && st.prop.p < 120 ? st.prop.p + 1 : 1
+        if (st.prop.p === 1) st.prop.uf++
       }
-      gravarEstado(
-        'cursor',
-        JSON.stringify({ f: cur.f, d: cur.d, m: cur.m, p: cur.p, janela: janela.join(',') }),
-      )
+
+      gravarEstado('cursor_v2', JSON.stringify(st))
+      sleep(200)
     }
+    gravarEstado('cursor_v2', JSON.stringify(st))
 
-    gravarEstado(
-      'cursor',
-      JSON.stringify({ f: cur.f, d: cur.d, m: cur.m, p: cur.p, janela: janela.join(',') }),
-    )
-
-    var totalAderentes = $app.countRecords('editais')
+    var total = $app.countRecords('editais')
     try {
       var fp = $app.findFirstRecordByData('fontes', 'chave', 'pncp')
-      fp.set('total_editais', totalAderentes)
+      fp.set('total_editais', total)
       fp.set('ultima_coleta', new Date().toISOString())
       fp.set('status', falhas ? 'parcial' : 'ok')
       $app.save(fp)
@@ -430,56 +378,53 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
     } catch (_) {}
 
     var ex = new Record($app.findCollectionByNameOrId('execucoes_coleta'))
-    ex.set('inicio', new Date(inicio).toISOString())
+    ex.set('inicio', new Date(t0).toISOString())
     ex.set('fim', new Date().toISOString())
     ex.set('status', falhas && !lidos ? 'erro' : falhas ? 'parcial' : 'ok')
     ex.set('modo', 'varredura')
     ex.set('requisicoes', reqs)
     ex.set('encontrados', lidos)
     ex.set('novos', novos)
-    ex.set('aderentes', aderentes)
+    ex.set('aderentes', total)
     ex.set('atualizados', lidos - novos)
     ex.set(
       'detalhe',
       'paginas ' +
         paginas +
-        ' | fonte ' +
-        (fontes[cur.f] ? fontes[cur.f].chave : 'fim') +
-        ' dia ' +
-        (janela[cur.d] || '-') +
-        ' mod ' +
-        (fontes[cur.f] ? fontes[cur.f].mods[cur.m] : '-') +
+        ' | federal ' +
+        janelaPub[st.pub.dia] +
+        ' mod' +
+        modsPub[st.pub.mod] +
         ' p' +
-        cur.p +
-        ' | total ' +
-        totalAderentes,
+        st.pub.p +
+        ' | propostas ' +
+        (estados[st.prop.uf] || '-') +
+        ' p' +
+        st.prop.p,
     )
-    if (falhas) ex.set('erro', falhas + ' falhas de rede')
+    if (log.length) ex.set('erro', log.slice(0, 3).join(' ; '))
     $app.save(ex)
 
     return {
       requisicoes: reqs,
       lidos: lidos,
       novos: novos,
-      aderentes: aderentes,
+      total: total,
       paginas: paginas,
       falhas: falhas,
-      total: totalAderentes,
-      cursor: cur,
-      janela: janela,
-      voltaCompleta: voltaCompleta,
+      cursor: st,
+      erros: log.slice(0, 5),
     }
   }
 
   const secret = $secrets.get('LICITA_CRON_SECRET')
   const token = e.request.header.get('X-Cron-Secret') || ''
   if (!e.auth && !(secret && token === secret)) return e.json(401, { error: 'nao autorizado' })
-  const info = e.requestInfo()
-  const corpo = info.body || {}
-  const pedido = parseInt(corpo.max_requisicoes || 15, 10) || 15
-  const prazo = Math.min(parseInt(corpo.prazo_ms || 35000, 10) || 35000, 90000)
+  const corpo = e.requestInfo().body || {}
+  const pedido = parseInt(corpo.max_requisicoes || 8, 10) || 8
+  const prazo = Math.min(parseInt(corpo.prazo_ms || 25000, 10) || 25000, 60000)
   try {
-    return e.json(200, rodar(Math.min(pedido, 60), prazo))
+    return e.json(200, rodar(Math.min(pedido, 30), prazo))
   } catch (err) {
     return e.json(500, { error: String(err) })
   }
