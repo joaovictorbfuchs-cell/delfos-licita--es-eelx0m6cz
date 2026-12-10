@@ -119,7 +119,10 @@ export default function Perfis() {
                     </p>
                   )}
                 </div>
-                <div className="flex shrink-0 items-center gap-3">
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="text-[11px] text-slate-500">
+                    {p.ativo ? 'buscando' : 'pausado'}
+                  </span>
                   <Switch checked={p.ativo} onCheckedChange={() => alternar(p)} />
                   <Button size="sm" variant="outline" onClick={() => setEditando({ ...p })}>
                     editar

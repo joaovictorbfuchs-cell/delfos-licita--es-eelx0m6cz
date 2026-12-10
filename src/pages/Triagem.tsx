@@ -70,6 +70,13 @@ export default function Triagem() {
   const [uf, setUf] = useState('todos')
   const [servico, setServico] = useState('todos')
   const [perfis, setPerfis] = useState<Perfil[]>([])
+  const [progresso, setProgresso] = useState<{
+    uf?: string
+    pagina?: number
+    total_paginas?: number
+    voltas?: number
+    editais?: number
+  } | null>(null)
   const [soAderentes, setSoAderentes] = useState(true)
   const [numeros, setNumeros] = useState({ novos: 0, analisar: 0, participando: 0, total: 0 })
   const [aberto, setAberto] = useState<Edital | null>(null)
@@ -121,6 +128,22 @@ export default function Triagem() {
   useEffect(() => {
     carregarNumeros()
   }, [carregarNumeros])
+
+  useEffect(() => {
+    carregarProgresso()
+    const t = setInterval(carregarProgresso, 30000)
+    return () => clearInterval(t)
+  }, [])
+
+  async function carregarProgresso() {
+    try {
+      const pb = (await import('@/lib/pocketbase/client')).default
+      const r = await pb.send('/backend/v1/licitacoes/progresso', { method: 'GET' })
+      setProgresso(r)
+    } catch {
+      setProgresso(null)
+    }
+  }
 
   useEffect(() => {
     listarPerfis()
@@ -218,6 +241,14 @@ export default function Triagem() {
           <p className="mt-1 text-2xl font-semibold text-slate-900">{numeros.total}</p>
         </Card>
       </div>
+
+      {progresso && (
+        <p className="rounded-md bg-slate-100 px-3 py-1.5 text-[11px] text-slate-600">
+          Varredura em {progresso.uf || '—'} · página {progresso.pagina || 0}
+          {progresso.total_paginas ? ' de ' + progresso.total_paginas : ''} ·{' '}
+          {progresso.voltas || 0} voltas completas · {progresso.editais || 0} editais no radar
+        </p>
+      )}
 
       <div className="flex flex-wrap items-end gap-3 rounded-lg border bg-white p-3">
         <div className="min-w-[240px] flex-1">

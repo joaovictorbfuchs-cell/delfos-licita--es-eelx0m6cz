@@ -1,11 +1,12 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { FileSearch, SlidersHorizontal, Radio, LogOut } from 'lucide-react'
+import { FileSearch, SlidersHorizontal, Radio, LogOut, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import pb from '@/lib/pocketbase/client'
 import { Button } from '@/components/ui/button'
 
 const abas = [
   { para: '/', rotulo: 'Triagem', icone: FileSearch },
+  { para: '/oportunidades', rotulo: 'Chamadas e fomento', icone: Sparkles },
   { para: '/perfis', rotulo: 'Filtros de interesse', icone: SlidersHorizontal },
   { para: '/fontes', rotulo: 'Fontes monitoradas', icone: Radio },
 ]
@@ -67,7 +68,8 @@ export default function Layout() {
         <Outlet />
       </main>
       <footer className="border-t bg-white py-3 text-center text-[11px] text-slate-500">
-        Varredura automática a cada 5 minutos · Compras.gov.br (federal) e PNCP (RS, SC e PR)
+        Varredura automática · PNCP (RS, SC e PR) e Compras.gov.br (federal) · chamadas públicas
+        conferidas manualmente
       </footer>
     </div>
   )

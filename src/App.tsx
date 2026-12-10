@@ -9,6 +9,7 @@ import Layout from './components/Layout'
 import Perfis from './pages/Perfis'
 import Fontes from './pages/Fontes'
 import Login from './pages/Login'
+import Oportunidades from './pages/Oportunidades'
 import pb from '@/lib/pocketbase/client'
 
 // Sem sessão válida, qualquer rota cai no login.
@@ -35,6 +36,7 @@ const App = () => (
           }
         >
           <Route path="/" element={<Index />} />
+          <Route path="/oportunidades" element={<Oportunidades />} />
           <Route path="/perfis" element={<Perfis />} />
           <Route path="/fontes" element={<Fontes />} />
         </Route>
