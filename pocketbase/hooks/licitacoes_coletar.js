@@ -1,7 +1,11 @@
-// Coleta de licitações — duas frentes:
-//  1) Compras.gov.br (federal, rápido) varrendo publicação por dia e modalidade;
-//  2) PNCP nacional por UF, só contratações com proposta ainda aberta.
-// Cursor em estado_coleta faz cada execução continuar de onde a anterior parou.
+// Coleta de licitações — duas frentes, medidas contra a API real:
+//  1) Compras.gov.br (federal): publicação de ontem e hoje, por modalidade.
+//     Atenção: esta API usa o código da modalidade do PNCP MENOS 1
+//     (3=Concorrência Eletrônica, 5=Pregão Eletrônico, 6=Dispensa, 7=Inexigibilidade).
+//  2) PNCP /contratacoes/proposta por UF: tudo que ainda aceita proposta, que é
+//     onde estão os editais de município e de estado (inclusive de portais como
+//     Banrisul, Portal de Compras Públicas, BLL, BNC e Comprasnet).
+// Cursor em estado_coleta.cursor_v3: cada execução continua de onde parou.
 // Neste runtime nenhum identificador de topo é visível dentro do callback.
 routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
   function norm(s) {
@@ -73,16 +77,14 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
     return /^https?:\/\/[^\s]+$/.test(t) ? t : ''
   }
 
-  var TODAS_UFS = ['RS', 'SC', 'PR']
-
   function dois(n) {
     return n < 10 ? '0' + n : '' + n
   }
   function ymd(d) {
     return '' + d.getFullYear() + dois(d.getMonth() + 1) + dois(d.getDate())
   }
-  function isoDia(d) {
-    return ymd(d).substring(0, 4) + '-' + ymd(d).substring(4, 6) + '-' + ymd(d).substring(6, 8)
+  function isoDia(dia) {
+    return dia.substring(0, 4) + '-' + dia.substring(4, 6) + '-' + dia.substring(6, 8)
   }
 
   function lerEstado(chave, padrao) {
@@ -150,7 +152,7 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
         url: url,
         method: 'GET',
         headers: { Accept: 'application/json' },
-        timeout: seg || 25,
+        timeout: seg || 30,
       })
     } catch (err) {
       return { ok: false, status: 0 }
@@ -238,7 +240,7 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
       objeto: it.objetoCompra || '',
       valor: it.valorTotalEstimado || 0,
       modalidade: it.modalidadeNome || '',
-      modo: '',
+      modo: it.modoDisputaNomePncp || '',
       publicado: it.dataPublicacaoPncp,
       abertura: it.dataAberturaPropostaPncp,
       encerra: it.dataEncerramentoPropostaPncp,
@@ -259,27 +261,23 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
       var us = listarUf(perfis[i].getString('ufs'))
       for (var a = 0; a < us.length; a++) if (estados.indexOf(us[a]) < 0) estados.push(us[a])
     }
-    if (!estados.length) estados = TODAS_UFS
+    if (!estados.length) estados = ['RS', 'SC', 'PR']
 
     var hoje = new Date()
-    var limiteProposta = ymd(new Date(hoje.getTime() + 45 * 86400000))
     var janelaPub = [ymd(new Date(hoje.getTime() - 86400000)), ymd(hoje)]
+    var limiteProposta = ymd(new Date(hoje.getTime() + 60 * 86400000))
 
-    var st = {
-      pub: { dia: 0, mod: 0, p: 1 },
-      ufpub: { uf: 0, dia: 0, mod: 0, p: 1 },
-      prop: { uf: 0, p: 1 },
-    }
+    // Compras.gov.br usa o código da modalidade do PNCP MENOS 1:
+    //   3 = Concorrência Eletrônica, 5 = Pregão Eletrônico,
+    //   6 = Dispensa, 7 = Inexigibilidade
+    var modsFederal = ['5', '3', '6', '7']
+
+    var st = { fed: { dia: 0, mod: 0, p: 1 }, prop: { uf: 0, p: 1 }, ciclo: 0 }
     try {
-      var salvo = JSON.parse(lerEstado('cursor_v2', '{}'))
-      if (salvo && salvo.pub && salvo.prop) {
-        st.pub = salvo.pub
-        st.prop = salvo.prop
-        if (salvo.ufpub) st.ufpub = salvo.ufpub
-      }
+      var salvo = JSON.parse(lerEstado('cursor_v3', '{}'))
+      if (salvo && salvo.fed && salvo.prop) st = salvo
     } catch (_) {}
 
-    var modsPub = ['6', '4', '8', '9']
     var reqs = 0,
       lidos = 0,
       novos = 0,
@@ -289,126 +287,66 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
 
     while (reqs < maxReq) {
       if (new Date().getTime() - t0 > prazoMs) break
-      var alvo = reqs % 4 === 3 ? 'prop' : reqs % 2 === 1 ? 'ufpub' : 'pub'
+      // 1 em cada 4 requisições vai para o federal; o resto para propostas abertas,
+      // que é onde estão os editais de município e de estado.
+      var alvo = reqs % 4 === 0 ? 'fed' : 'prop'
 
-      if (alvo === 'ufpub') {
-        if (st.ufpub.mod >= modsPub.length) {
-          st.ufpub.mod = 0
-          st.ufpub.dia++
+      if (alvo === 'fed') {
+        if (st.fed.mod >= modsFederal.length) {
+          st.fed.mod = 0
+          st.fed.dia++
         }
-        if (st.ufpub.dia >= janelaPub.length) {
-          st.ufpub.dia = 0
-          st.ufpub.uf++
+        if (st.fed.dia >= janelaPub.length) {
+          st.fed.dia = 0
+          st.fed.p = 1
+          st.ciclo++
         }
-        if (st.ufpub.uf >= estados.length) st.ufpub = { uf: 0, dia: 0, mod: 0, p: 1 }
-        var diaU = janelaPub[st.ufpub.dia]
-        var urlU =
-          'https://pncp.gov.br/api/consulta/v1/contratacoes/publicacao?dataInicial=' +
-          diaU +
-          '&dataFinal=' +
-          diaU +
-          '&codigoModalidadeContratacao=' +
-          modsPub[st.ufpub.mod] +
-          '&uf=' +
-          estados[st.ufpub.uf] +
-          '&pagina=' +
-          st.ufpub.p +
-          '&tamanhoPagina=50'
-        var ru = fetchJson(urlU, 50)
-        reqs++
-        if (!ru.ok) {
-          falhas++
-          log.push(
-            'ufpub ' +
-              estados[st.ufpub.uf] +
-              ' m' +
-              modsPub[st.ufpub.mod] +
-              ' p' +
-              st.ufpub.p +
-              ' HTTP ' +
-              ru.status,
-          )
-          st.ufpub.tent = (st.ufpub.tent || 0) + 1
-          if (st.ufpub.tent >= 2) {
-            st.ufpub.tent = 0
-            st.ufpub.p = 1
-            st.ufpub.mod++
-          }
-          gravarEstado('cursor_v2', JSON.stringify(st))
-          continue
-        }
-        st.ufpub.tent = 0
-        var listaU = (ru.json && ru.json.data) || []
-        var totU = parseInt((ru.json && ru.json.totalPaginas) || 1, 10)
-        paginas++
-        for (var z = 0; z < listaU.length; z++) {
-          lidos++
-          try {
-            if (salvar(doPncp(listaU[z]), perfis).novo) novos++
-          } catch (_) {
-            falhas++
-          }
-        }
-        st.ufpub.p = st.ufpub.p < totU && st.ufpub.p < 60 ? st.ufpub.p + 1 : 1
-        if (st.ufpub.p === 1) st.ufpub.mod++
-        gravarEstado('cursor_v2', JSON.stringify(st))
-        sleep(200)
-        continue
-      }
-      if (alvo === 'pub') {
-        if (st.pub.mod >= modsPub.length) {
-          st.pub.mod = 0
-          st.pub.dia++
-        }
-        if (st.pub.dia >= janelaPub.length) {
-          st.pub = { dia: 0, mod: 0, p: 1 }
-        }
-        var dia = janelaPub[st.pub.dia]
-        var iso = dia.substring(0, 4) + '-' + dia.substring(4, 6) + '-' + dia.substring(6, 8)
-        var urlPub =
+        var dia = janelaPub[st.fed.dia]
+        var urlF =
           'https://dadosabertos.compras.gov.br/modulo-contratacoes/1_consultarContratacoes_PNCP_14133' +
           '?dataPublicacaoPncpInicial=' +
-          iso +
+          isoDia(dia) +
           '&dataPublicacaoPncpFinal=' +
-          iso +
+          isoDia(dia) +
           '&codigoModalidade=' +
-          modsPub[st.pub.mod] +
+          modsFederal[st.fed.mod] +
           '&pagina=' +
-          st.pub.p +
+          st.fed.p +
           '&tamanhoPagina=50'
-        var rp = fetchJson(urlPub)
+        var rf = fetchJson(urlF, 40)
         reqs++
-        if (!rp.ok) {
+        if (!rf.ok) {
           falhas++
-          log.push('pub ' + modsPub[st.pub.mod] + ' p' + st.pub.p + ' HTTP ' + rp.status)
-          st.pub.tent = (st.pub.tent || 0) + 1
-          if (st.pub.tent >= 2) {
-            st.pub.tent = 0
-            st.pub.p = 1
-            st.pub.mod++
+          log.push('federal m' + modsFederal[st.fed.mod] + ' p' + st.fed.p + ' HTTP ' + rf.status)
+          st.fed.tent = (st.fed.tent || 0) + 1
+          if (st.fed.tent >= 2) {
+            st.fed.tent = 0
+            st.fed.p = 1
+            st.fed.mod++
           }
-          gravarEstado('cursor_v2', JSON.stringify(st))
-          continue
-        }
-        st.pub.tent = 0
-        var listaPub = (rp.json && rp.json.resultado) || []
-        var totPub = parseInt((rp.json && rp.json.totalPaginas) || 1, 10)
-        paginas++
-        for (var q = 0; q < listaPub.length; q++) {
-          lidos++
-          try {
-            if (salvar(doComprasGov(listaPub[q]), perfis).novo) novos++
-          } catch (_) {
-            falhas++
+        } else {
+          st.fed.tent = 0
+          var listaF = (rf.json && rf.json.resultado) || []
+          var totF = parseInt((rf.json && rf.json.totalPaginas) || 1, 10)
+          paginas++
+          for (var q = 0; q < listaF.length; q++) {
+            lidos++
+            try {
+              if (salvar(doComprasGov(listaF[q]), perfis).novo) novos++
+            } catch (_) {
+              falhas++
+            }
           }
+          st.fed.p = st.fed.p < totF && st.fed.p < 40 ? st.fed.p + 1 : 1
+          if (st.fed.p === 1) st.fed.mod++
         }
-        if (!listaPub.length) lidos = lidos
-        st.pub.p = st.pub.p < totPub ? st.pub.p + 1 : 1
-        if (st.pub.p === 1) st.pub.mod++
       } else {
-        if (st.prop.uf >= estados.length) st.prop = { uf: 0, p: 1 }
+        if (st.prop.uf >= estados.length) {
+          st.prop = { uf: 0, p: 1 }
+          st.ciclo++
+        }
         var uf = estados[st.prop.uf]
-        var urlProp =
+        var urlP =
           'https://pncp.gov.br/api/consulta/v1/contratacoes/proposta?dataFinal=' +
           limiteProposta +
           '&uf=' +
@@ -416,40 +354,40 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
           '&pagina=' +
           st.prop.p +
           '&tamanhoPagina=50'
-        var rr = fetchJson(urlProp, 50)
+        var rp = fetchJson(urlP, 55)
         reqs++
-        if (!rr.ok) {
+        if (!rp.ok) {
           falhas++
-          log.push('prop ' + uf + ' p' + st.prop.p + ' HTTP ' + rr.status)
+          log.push('propostas ' + uf + ' p' + st.prop.p + ' HTTP ' + rp.status)
           st.prop.tent = (st.prop.tent || 0) + 1
+          // portal lento não pode travar a fila: depois de 2 tentativas segue adiante
           if (st.prop.tent >= 2) {
             st.prop.tent = 0
             st.prop.p = 1
             st.prop.uf++
           }
-          gravarEstado('cursor_v2', JSON.stringify(st))
-          continue
-        }
-        st.prop.tent = 0
-        var listaProp = (rr.json && rr.json.data) || []
-        var totProp = parseInt((rr.json && rr.json.totalPaginas) || 1, 10)
-        paginas++
-        for (var w = 0; w < listaProp.length; w++) {
-          lidos++
-          try {
-            if (salvar(doPncp(listaProp[w]), perfis).novo) novos++
-          } catch (_) {
-            falhas++
+        } else {
+          st.prop.tent = 0
+          var listaP = (rp.json && rp.json.data) || []
+          var totP = parseInt((rp.json && rp.json.totalPaginas) || 1, 10)
+          paginas++
+          for (var w = 0; w < listaP.length; w++) {
+            lidos++
+            try {
+              if (salvar(doPncp(listaP[w]), perfis).novo) novos++
+            } catch (_) {
+              falhas++
+            }
           }
+          st.prop.p = st.prop.p < totP && st.prop.p < 260 ? st.prop.p + 1 : 1
+          if (st.prop.p === 1) st.prop.uf++
         }
-        st.prop.p = st.prop.p < totProp && st.prop.p < 120 ? st.prop.p + 1 : 1
-        if (st.prop.p === 1) st.prop.uf++
       }
 
-      gravarEstado('cursor_v2', JSON.stringify(st))
-      sleep(200)
+      gravarEstado('cursor_v3', JSON.stringify(st))
+      sleep(150)
     }
-    gravarEstado('cursor_v2', JSON.stringify(st))
+    gravarEstado('cursor_v3', JSON.stringify(st))
 
     var total = $app.countRecords('editais')
     try {
@@ -479,15 +417,17 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
       'paginas ' +
         paginas +
         ' | federal ' +
-        janelaPub[Math.min(st.pub.dia, janelaPub.length - 1)] +
-        ' mod' +
-        (modsPub[Math.min(st.pub.mod, modsPub.length - 1)] || '-') +
+        janelaPub[Math.min(st.fed.dia, janelaPub.length - 1)] +
+        ' m' +
+        (modsFederal[Math.min(st.fed.mod, modsFederal.length - 1)] || '-') +
         ' p' +
-        st.pub.p +
+        st.fed.p +
         ' | propostas ' +
         (estados[st.prop.uf] || '-') +
         ' p' +
-        st.prop.p,
+        st.prop.p +
+        ' | voltas ' +
+        (st.ciclo || 0),
     )
     if (log.length) ex.set('erro', log.slice(0, 3).join(' ; '))
     $app.save(ex)
@@ -511,7 +451,6 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
     return e.json(401, { error: 'nao autorizado' })
   }
   if (!doCron) {
-    // botão do app: no máximo uma rodada a cada 40 s
     const ultimo = parseInt(lerEstado('ultimo_botao', '0'), 10) || 0
     if (new Date().getTime() - ultimo < 40000) {
       return e.json(200, {
