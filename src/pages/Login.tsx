@@ -6,19 +6,48 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
 
+function mensagem(err: unknown) {
+  const e = err as {
+    status?: number
+    response?: { message?: string; data?: Record<string, unknown> }
+  }
+  if (e?.status === 400) {
+    const m = String(e.response?.message || '')
+    if (m.includes('authenticate')) return 'E-mail ou senha incorretos.'
+    const data = e.response?.data || {}
+    const campos = Object.keys(data)
+    if (campos.length) {
+      const detalhe = String((data[campos[0]] as { message?: string })?.message || '')
+      return 'Confira o campo: ' + detalhe
+    }
+    return m || 'Não foi possível concluir. Confira os dados.'
+  }
+  if (e?.status === 404) return 'A rota de acesso não respondeu. Recarregue a página.'
+  return String(err)
+}
+
 export default function Login() {
   const navegar = useNavigate()
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [nome, setNome] = useState('')
-  const [primeiroAcesso, setPrimeiroAcesso] = useState(false)
+  // null = ainda não sabe; é o que evita mostrar "acesso restrito" sem ter certeza
+  const [primeiroAcesso, setPrimeiroAcesso] = useState<boolean | null>(null)
   const [carregando, setCarregando] = useState(false)
   const [erro, setErro] = useState('')
 
   useEffect(() => {
+    let vivo = true
     pb.send('/backend/v1/licitacoes/estado', { method: 'GET' })
-      .then((r) => setPrimeiroAcesso(!!r.primeiroAcesso))
-      .catch(() => setPrimeiroAcesso(false))
+      .then((r) => {
+        if (vivo) setPrimeiroAcesso(!!r.primeiroAcesso)
+      })
+      .catch(() => {
+        if (vivo) setPrimeiroAcesso(true)
+      })
+    return () => {
+      vivo = false
+    }
   }, [])
 
   async function entrar(ev: React.FormEvent) {
@@ -26,31 +55,30 @@ export default function Login() {
     setErro('')
     setCarregando(true)
     try {
-      if (primeiroAcesso) {
-        await pb.collection('users').create({
-          email,
-          password: senha,
-          passwordConfirm: senha,
-          name: nome || 'João',
-        })
+      if (primeiroAcesso !== false) {
+        try {
+          await pb.collection('users').create({
+            email,
+            password: senha,
+            passwordConfirm: senha,
+            name: nome || 'João',
+          })
+        } catch (criacao) {
+          const st = (criacao as { status?: number }).status
+          // conta já existe: segue para o login em vez de travar o usuário
+          if (st !== 400) throw criacao
+        }
       }
       await pb.collection('users').authWithPassword(email, senha)
       navegar('/', { replace: true })
     } catch (err) {
-      const msg = String(err)
-      if (msg.includes('Failed to create record') || msg.includes('400')) {
-        setErro(
-          'Não foi possível criar a conta. Confira o e-mail e use uma senha com 8 caracteres ou mais.',
-        )
-      } else if (msg.includes('401') || msg.includes('Failed to authenticate')) {
-        setErro('E-mail ou senha incorretos.')
-      } else {
-        setErro(msg)
-      }
+      setErro(mensagem(err))
     } finally {
       setCarregando(false)
     }
   }
+
+  const podeCriar = primeiroAcesso !== false
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
@@ -65,55 +93,61 @@ export default function Login() {
           </div>
         </div>
 
-        <form onSubmit={entrar} className="space-y-3">
-          {primeiroAcesso && (
+        {primeiroAcesso === null ? (
+          <div className="flex items-center justify-center py-8 text-xs text-slate-500">
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" /> verificando acesso…
+          </div>
+        ) : (
+          <form onSubmit={entrar} className="space-y-3">
+            {podeCriar && (
+              <label className="block">
+                <span className="mb-1 block text-[11px] font-medium text-slate-500">Seu nome</span>
+                <Input
+                  value={nome}
+                  onChange={(e) => setNome(e.target.value)}
+                  placeholder="João Victor"
+                />
+              </label>
+            )}
             <label className="block">
-              <span className="mb-1 block text-[11px] font-medium text-slate-500">Seu nome</span>
+              <span className="mb-1 block text-[11px] font-medium text-slate-500">E-mail</span>
               <Input
-                value={nome}
-                onChange={(e) => setNome(e.target.value)}
-                placeholder="João Victor"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="voce@delfos.eng.br"
+                required
               />
             </label>
-          )}
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-medium text-slate-500">E-mail</span>
-            <Input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="voce@delfos.eng.br"
-              required
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-medium text-slate-500">Senha</span>
-            <Input
-              type="password"
-              value={senha}
-              onChange={(e) => setSenha(e.target.value)}
-              placeholder="mínimo de 8 caracteres"
-              required
-            />
-          </label>
+            <label className="block">
+              <span className="mb-1 block text-[11px] font-medium text-slate-500">Senha</span>
+              <Input
+                type="password"
+                value={senha}
+                onChange={(e) => setSenha(e.target.value)}
+                placeholder="mínimo de 8 caracteres"
+                required
+              />
+            </label>
 
-          {erro && (
-            <p className="rounded-md bg-rose-50 px-2.5 py-2 text-xs text-rose-700">{erro}</p>
-          )}
-
-          <Button type="submit" className="w-full" disabled={carregando}>
-            {carregando ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <LockKeyhole className="mr-2 h-4 w-4" />
+            {erro && (
+              <p className="rounded-md bg-rose-50 px-2.5 py-2 text-xs text-rose-700">{erro}</p>
             )}
-            {primeiroAcesso ? 'criar conta e entrar' : 'entrar'}
-          </Button>
-        </form>
+
+            <Button type="submit" className="w-full" disabled={carregando}>
+              {carregando ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <LockKeyhole className="mr-2 h-4 w-4" />
+              )}
+              {podeCriar ? 'criar conta e entrar' : 'entrar'}
+            </Button>
+          </form>
+        )}
 
         <p className="mt-4 text-[11px] leading-relaxed text-slate-500">
-          {primeiroAcesso
-            ? 'Primeiro acesso: a conta que você criar aqui será a do administrador. Depois disso o cadastro fecha.'
+          {podeCriar
+            ? 'Primeiro acesso: a conta criada aqui será a do administrador. Depois disso o cadastro fecha e só quem já tem conta entra.'
             : 'Acesso restrito. Para liberar um novo usuário, peça ao administrador.'}
         </p>
       </Card>
