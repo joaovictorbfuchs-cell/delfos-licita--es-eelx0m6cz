@@ -54,7 +54,7 @@ const STATUS = [
   { valor: 'encerrado', rotulo: 'Encerrados' },
 ]
 
-const UFS = ['todos', 'RS', 'SC', 'PR']
+const UFS = ['todos', 'RS', 'SC', 'PR', 'SP', 'MG', 'RJ', 'BA', 'GO', 'PE', 'CE', 'DF']
 
 export default function Triagem() {
   const { toast } = useToast()
@@ -65,7 +65,7 @@ export default function Triagem() {
   const [coletando, setColetando] = useState(false)
   const [busca, setBusca] = useState('')
   const [status, setStatus] = useState('todos')
-  const [uf, setUf] = useState('RS')
+  const [uf, setUf] = useState('todos')
   const [soAderentes, setSoAderentes] = useState(true)
   const [numeros, setNumeros] = useState({ novos: 0, analisar: 0, participando: 0, total: 0 })
   const [aberto, setAberto] = useState<Edital | null>(null)

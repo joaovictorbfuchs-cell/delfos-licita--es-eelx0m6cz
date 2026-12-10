@@ -73,6 +73,36 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
     return /^https?:\/\/[^\s]+$/.test(t) ? t : ''
   }
 
+  var TODAS_UFS = [
+    'RS',
+    'SC',
+    'PR',
+    'SP',
+    'MG',
+    'RJ',
+    'BA',
+    'GO',
+    'PE',
+    'CE',
+    'ES',
+    'MT',
+    'MS',
+    'PB',
+    'RN',
+    'AL',
+    'PI',
+    'MA',
+    'SE',
+    'TO',
+    'RO',
+    'AC',
+    'AM',
+    'AP',
+    'RR',
+    'PA',
+    'DF',
+  ]
+
   function dois(n) {
     return n < 10 ? '0' + n : '' + n
   }
@@ -257,7 +287,7 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
       var us = listarUf(perfis[i].getString('ufs'))
       for (var a = 0; a < us.length; a++) if (estados.indexOf(us[a]) < 0) estados.push(us[a])
     }
-    if (!estados.length) estados = ['RS', 'SC', 'PR']
+    if (!estados.length) estados = TODAS_UFS
 
     var hoje = new Date()
     var limiteProposta = ymd(new Date(hoje.getTime() + 45 * 86400000))
