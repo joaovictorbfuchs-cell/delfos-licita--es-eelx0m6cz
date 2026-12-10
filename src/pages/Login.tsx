@@ -6,23 +6,30 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
 
+type ErroPb = {
+  status?: number
+  response?: { message?: string; data?: Record<string, { message?: string }> }
+}
+
 function mensagem(err: unknown) {
-  const e = err as {
-    status?: number
-    response?: { message?: string; data?: Record<string, unknown> }
-  }
+  const e = err as ErroPb
   if (e?.status === 400) {
-    const m = String(e.response?.message || '')
-    if (m.includes('authenticate')) return 'E-mail ou senha incorretos.'
     const data = e.response?.data || {}
     const campos = Object.keys(data)
     if (campos.length) {
-      const detalhe = String((data[campos[0]] as { message?: string })?.message || '')
-      return 'Confira o campo: ' + detalhe
+      const detalhe = String(data[campos[0]]?.message || '')
+      const mapa: Record<string, string> = {
+        password: 'A senha precisa ter pelo menos 8 caracteres. ',
+        passwordConfirm: 'As senhas não conferem. ',
+        email: 'E-mail inválido ou já cadastrado. ',
+      }
+      return (mapa[campos[0]] || '') + detalhe
     }
+    const m = String(e.response?.message || '')
+    if (m.includes('authenticate')) return 'E-mail ou senha incorretos.'
     return m || 'Não foi possível concluir. Confira os dados.'
   }
-  if (e?.status === 404) return 'A rota de acesso não respondeu. Recarregue a página.'
+  if (e?.status === 403) return 'Cadastro fechado. Peça acesso ao administrador.'
   return String(err)
 }
 
@@ -31,7 +38,6 @@ export default function Login() {
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [nome, setNome] = useState('')
-  // null = ainda não sabe; é o que evita mostrar "acesso restrito" sem ter certeza
   const [primeiroAcesso, setPrimeiroAcesso] = useState<boolean | null>(null)
   const [carregando, setCarregando] = useState(false)
   const [erro, setErro] = useState('')
@@ -54,6 +60,8 @@ export default function Login() {
     ev.preventDefault()
     setErro('')
     setCarregando(true)
+    let falhaCriacao: unknown = null
+
     try {
       if (primeiroAcesso !== false) {
         try {
@@ -64,13 +72,22 @@ export default function Login() {
             name: nome || 'João',
           })
         } catch (criacao) {
-          const st = (criacao as { status?: number }).status
-          // conta já existe: segue para o login em vez de travar o usuário
-          if (st !== 400) throw criacao
+          const e = criacao as ErroPb
+          const msg = String(e.response?.message || '')
+          const emailJaExiste =
+            e.status === 400 &&
+            (msg.includes('unique') || JSON.stringify(e.response?.data || {}).includes('unique'))
+          // conta já existente: tenta o login; outro erro vira a explicação
+          if (!emailJaExiste) falhaCriacao = criacao
         }
       }
-      await pb.collection('users').authWithPassword(email, senha)
-      navegar('/', { replace: true })
+
+      try {
+        await pb.collection('users').authWithPassword(email, senha)
+        navegar('/', { replace: true })
+      } catch (login) {
+        throw falhaCriacao || login
+      }
     } catch (err) {
       setErro(mensagem(err))
     } finally {
