@@ -1,10 +1,13 @@
 // Tira da base o usuário de teste criado para validar o primeiro acesso.
 migrate(
   (app) => {
-    app
-      .db()
-      .newQuery("DELETE FROM _pb_users_auth_ WHERE email = 'teste.login@delfos.eng.br'")
-      .execute()
+    let usuario
+    try {
+      usuario = app.findAuthRecordByEmail('_pb_users_auth_', 'teste.login@delfos.eng.br')
+    } catch (_) {
+      return
+    }
+    if (usuario) app.delete(usuario)
   },
   (app) => {},
 )
