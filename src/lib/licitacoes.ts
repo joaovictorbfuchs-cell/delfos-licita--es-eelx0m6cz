@@ -81,15 +81,17 @@ export async function listarEditais(opts: {
   status?: string
   busca?: string
   uf?: string
+  servico?: string
   soAderentes?: boolean
   pagina?: number
   porPagina?: number
 }) {
-  const { status, busca, uf, soAderentes, pagina = 1, porPagina = 20 } = opts
+  const { status, busca, uf, servico, soAderentes, pagina = 1, porPagina = 20 } = opts
   const filtros: string[] = []
   if (status && status !== 'todos') filtros.push(`status = "${status}"`)
   if (uf && uf !== 'todos') filtros.push(`uf = "${uf}"`)
   if (soAderentes) filtros.push('aderente = true')
+  if (servico) filtros.push(`perfis ~ "${servico.replace(/"/g, '')}"`)
   if (busca && busca.trim().length >= 3) {
     const t = busca.trim().replace(/"/g, '')
     filtros.push(`(objeto ~ "${t}" || orgao ~ "${t}" || municipio ~ "${t}")`)

@@ -43,6 +43,8 @@ import {
   pedirDetalhe,
   contarEditais,
   rodarColeta,
+  listarPerfis,
+  Perfil,
 } from '@/lib/licitacoes'
 
 const STATUS = [
@@ -66,6 +68,8 @@ export default function Triagem() {
   const [busca, setBusca] = useState('')
   const [status, setStatus] = useState('todos')
   const [uf, setUf] = useState('todos')
+  const [servico, setServico] = useState('todos')
+  const [perfis, setPerfis] = useState<Perfil[]>([])
   const [soAderentes, setSoAderentes] = useState(true)
   const [numeros, setNumeros] = useState({ novos: 0, analisar: 0, participando: 0, total: 0 })
   const [aberto, setAberto] = useState<Edital | null>(null)
@@ -74,7 +78,15 @@ export default function Triagem() {
   const carregar = useCallback(async () => {
     setCarregando(true)
     try {
-      const lista = await listarEditais({ status, busca, uf, soAderentes, pagina, porPagina: 20 })
+      const lista = await listarEditais({
+        status,
+        busca,
+        uf,
+        soAderentes,
+        pagina,
+        porPagina: 20,
+        servico: servico === 'todos' ? undefined : servico,
+      })
       setEditais(lista.items)
       setTotal(lista.totalItems)
     } catch (err) {
@@ -86,7 +98,7 @@ export default function Triagem() {
     } finally {
       setCarregando(false)
     }
-  }, [status, busca, uf, soAderentes, pagina, toast])
+  }, [status, busca, uf, soAderentes, pagina, servico, toast])
 
   const carregarNumeros = useCallback(async () => {
     try {
@@ -109,6 +121,12 @@ export default function Triagem() {
   useEffect(() => {
     carregarNumeros()
   }, [carregarNumeros])
+
+  useEffect(() => {
+    listarPerfis()
+      .then((p) => setPerfis(p.filter((x) => x.ativo)))
+      .catch(() => setPerfis([]))
+  }, [])
 
   async function rodarAgora() {
     setColetando(true)
@@ -138,7 +156,15 @@ export default function Triagem() {
     setCarregandoDetalhe(true)
     try {
       await pedirDetalhe(e.id)
-      const lista = await listarEditais({ status, busca, uf, soAderentes, pagina, porPagina: 20 })
+      const lista = await listarEditais({
+        status,
+        busca,
+        uf,
+        soAderentes,
+        pagina,
+        porPagina: 20,
+        servico: servico === 'todos' ? undefined : servico,
+      })
       const atualizado = lista.items.find((i) => i.id === e.id)
       if (atualizado) setAberto(atualizado)
       setEditais(lista.items)
@@ -227,6 +253,28 @@ export default function Triagem() {
               {STATUS.map((s) => (
                 <SelectItem key={s.valor} value={s.valor}>
                   {s.rotulo}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="w-64">
+          <label className="mb-1 block text-[11px] font-medium text-slate-500">Serviço</label>
+          <Select
+            value={servico}
+            onValueChange={(v) => {
+              setServico(v)
+              setPagina(1)
+            }}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Todos os serviços</SelectItem>
+              {perfis.map((p) => (
+                <SelectItem key={p.id} value={p.nome}>
+                  {p.nome}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -325,6 +373,15 @@ export default function Triagem() {
                       <span>{moeda(e.valor_estimado)}</span>
                       <span className="text-slate-400">{e.modalidade}</span>
                     </div>
+                    {e.perfis && e.perfis.length > 0 && (
+                      <p className="mt-1.5 flex flex-wrap gap-1">
+                        {(e.perfis as string[]).map((pf) => (
+                          <Badge key={pf} variant="secondary" className="font-normal">
+                            {pf}
+                          </Badge>
+                        ))}
+                      </p>
+                    )}
                     {e.palavras_casadas && e.palavras_casadas.length > 0 && (
                       <p className="mt-1.5 text-[11px] text-emerald-700">
                         casou: {e.palavras_casadas.slice(0, 5).join(' · ')}
