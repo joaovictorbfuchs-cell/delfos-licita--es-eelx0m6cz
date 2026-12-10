@@ -357,7 +357,7 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
               falhas++
             }
           }
-          st.fed.p = st.fed.p < totF && st.fed.p < 40 ? st.fed.p + 1 : 1
+          st.fed.p = st.fed.p < totF ? st.fed.p + 1 : 1
           if (st.fed.p === 1) st.fed.mod++
         }
       } else {
@@ -399,7 +399,7 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
               falhas++
             }
           }
-          st.prop.p = st.prop.p < totP && st.prop.p < 260 ? st.prop.p + 1 : 1
+          st.prop.p = st.prop.p < totP ? st.prop.p + 1 : 1
           if (st.prop.p === 1) st.prop.uf++
         }
       }
@@ -486,10 +486,10 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
     gravarEstado('ultimo_botao', String(new Date().getTime()))
   }
   const corpo = e.requestInfo().body || {}
-  const pedido = parseInt(corpo.max_requisicoes || 8, 10) || 8
-  const prazo = Math.min(parseInt(corpo.prazo_ms || 25000, 10) || 25000, 60000)
+  const pedido = parseInt(corpo.max_requisicoes || 20, 10) || 20
+  const prazo = Math.min(parseInt(corpo.prazo_ms || 50000, 10) || 50000, 90000)
   try {
-    return e.json(200, rodar(Math.min(pedido, 30), prazo))
+    return e.json(200, rodar(Math.min(pedido, 60), prazo))
   } catch (err) {
     return e.json(500, { error: String(err) })
   }
