@@ -11,7 +11,7 @@ cronAdd('licitacoes_coleta', '*/5 * * * *', () => {
       url: base + '/backend/v1/licitacoes/coletar',
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Cron-Secret': secret },
-      body: JSON.stringify({ max_requisicoes: 12, prazo_ms: 30000 }),
+      body: JSON.stringify({ max_requisicoes: 20, prazo_ms: 50000 }),
       timeout: 90,
     })
     $app
@@ -25,5 +25,22 @@ cronAdd('licitacoes_coleta', '*/5 * * * *', () => {
       )
   } catch (err) {
     $app.logger().error('coleta licitacoes falhou', 'erro', String(err))
+  }
+
+  // Depois de coletar, confere se há algo que mereça aviso por e-mail.
+  try {
+    const av = $http.send({
+      url: base + '/backend/v1/licitacoes/alertar',
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Cron-Secret': secret },
+      body: '{}',
+      timeout: 60,
+    })
+    const txt = String(av.body || '')
+    if (txt.indexOf('"enviado":true') >= 0) {
+      $app.logger().info('alerta licitacoes enviado', 'corpo', txt.substring(0, 200))
+    }
+  } catch (err) {
+    $app.logger().error('alerta licitacoes falhou', 'erro', String(err))
   }
 })

@@ -59,8 +59,12 @@ export default function Fontes() {
     }
   }
 
-  const ok = fontes.filter((f) => f.status === 'ok').length
-  const pendentes = fontes.filter((f) => f.status !== 'ok').length
+  const porApi = fontes.filter((f) => f.tipo === 'pncp' || f.tipo === 'comprasgov')
+  const porPncp = fontes.filter((f) => f.tipo === 'portal' && f.ativa)
+  const fora = fontes.filter((f) => !f.ativa)
+  const porApi = fontes.filter((f) => f.tipo === 'pncp' || f.tipo === 'comprasgov')
+  const porPncp = fontes.filter((f) => f.tipo === 'portal' && f.ativa)
+  const fora = fontes.filter((f) => !f.ativa)
 
   return (
     <div className="space-y-5">
@@ -68,7 +72,8 @@ export default function Fontes() {
         <div>
           <h1 className="text-lg font-semibold text-slate-900">Fontes monitoradas</h1>
           <p className="text-xs text-slate-500">
-            {ok} fontes coletando automaticamente · {pendentes} mapeadas esperando integração
+            {porApi.length} lidas direto por API · {porPncp.length} portais que chegam pelo link do
+            PNCP · {fora.length} fora
           </p>
         </div>
         <Button onClick={buscarAgora} disabled={rodando}>
@@ -101,7 +106,11 @@ export default function Fontes() {
                   </div>
                   <div className="shrink-0 text-right">
                     <Badge variant={f.ativa ? 'default' : 'secondary'}>
-                      {f.ativa ? 'no radar' : 'a integrar'}
+                      {f.ativa
+                        ? f.tipo === 'pncp' || f.tipo === 'comprasgov'
+                          ? 'lendo por API'
+                          : 'chega pelo PNCP'
+                        : 'não integrada'}
                     </Badge>
                     {f.total_editais > 0 && (
                       <p className="mt-1 text-[11px] text-slate-500">{f.total_editais} editais</p>

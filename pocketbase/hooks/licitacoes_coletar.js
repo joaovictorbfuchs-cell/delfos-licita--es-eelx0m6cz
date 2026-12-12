@@ -397,6 +397,7 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
             }
           }
           st.fed.p = st.fed.p < totF ? st.fed.p + 1 : 1
+          st.fed.totais = totF
           if (st.fed.p === 1) st.fed.mod++
         }
       } else {
@@ -439,6 +440,7 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
             }
           }
           st.prop.p = st.prop.p < totP ? st.prop.p + 1 : 1
+          st.prop.totais = totP
           if (st.prop.p === 1) st.prop.uf++
         }
       }
@@ -500,6 +502,13 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
       falhas: falhas,
       cursor: st,
       erros: log.slice(0, 5),
+      progresso: {
+        uf: estados[st.prop.uf] || '',
+        pagina: st.prop.p,
+        total_paginas: st.prop.totais || 0,
+        voltas: st.ciclo || 0,
+        federal_pagina: st.fed.p,
+      },
     }
   }
 

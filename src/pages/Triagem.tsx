@@ -70,6 +70,12 @@ export default function Triagem() {
   const [uf, setUf] = useState('todos')
   const [servico, setServico] = useState('todos')
   const [perfis, setPerfis] = useState<Perfil[]>([])
+  const [avisos, setAvisos] = useState<{
+    total: number
+    novos: any[]
+    vencendo: any[]
+    chamadas: any[]
+  } | null>(null)
   const [progresso, setProgresso] = useState<{
     uf?: string
     pagina?: number
@@ -131,9 +137,23 @@ export default function Triagem() {
 
   useEffect(() => {
     carregarProgresso()
-    const t = setInterval(carregarProgresso, 30000)
+    carregarAvisos()
+    const t = setInterval(() => {
+      carregarProgresso()
+      carregarAvisos()
+    }, 30000)
     return () => clearInterval(t)
   }, [])
+
+  async function carregarAvisos() {
+    try {
+      const pb = (await import('@/lib/pocketbase/client')).default
+      const r = await pb.send('/backend/v1/licitacoes/avisos', { method: 'GET' })
+      setAvisos(r)
+    } catch {
+      setAvisos(null)
+    }
+  }
 
   async function carregarProgresso() {
     try {
@@ -241,6 +261,47 @@ export default function Triagem() {
           <p className="mt-1 text-2xl font-semibold text-slate-900">{numeros.total}</p>
         </Card>
       </div>
+
+      {avisos && avisos.total > 0 && (
+        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3">
+          <p className="text-xs font-semibold text-amber-900">
+            Precisa da sua atenção agora ({avisos.total})
+          </p>
+          <ul className="mt-2 space-y-1.5">
+            {avisos.vencendo.slice(0, 4).map((a) => (
+              <li key={a.id} className="flex flex-wrap items-baseline gap-x-2 text-[11px]">
+                <span className="rounded bg-rose-600 px-1.5 py-0.5 font-semibold text-white">
+                  vence {String(a.data_abertura || '').substring(8, 10)}/
+                  {String(a.data_abertura || '').substring(5, 7)}
+                </span>
+                <span className="font-medium text-slate-800">{a.orgao}</span>
+                <span className="text-slate-600">{String(a.objeto || '').substring(0, 80)}</span>
+                <span className="text-slate-500">
+                  {a.uf}
+                  {a.municipio ? ' · ' + a.municipio : ''}
+                </span>
+              </li>
+            ))}
+            {avisos.chamadas.slice(0, 3).map((c) => (
+              <li key={c.id} className="flex flex-wrap items-baseline gap-x-2 text-[11px]">
+                <span className="rounded bg-emerald-700 px-1.5 py-0.5 font-semibold text-white">
+                  chamada
+                </span>
+                <span className="font-medium text-slate-800">{c.titulo}</span>
+                <span className="text-slate-600">
+                  {c.ufs} · encerra {String(c.data_encerramento || '').substring(8, 10)}/
+                  {String(c.data_encerramento || '').substring(5, 7)}
+                </span>
+              </li>
+            ))}
+            {avisos.novos.length > 0 && (
+              <li className="text-[11px] text-slate-600">
+                {avisos.novos.length} edital(is) novo(s) nas últimas 24h — estão na lista abaixo.
+              </li>
+            )}
+          </ul>
+        </div>
+      )}
 
       {progresso && (
         <p className="rounded-md bg-slate-100 px-3 py-1.5 text-[11px] text-slate-600">
