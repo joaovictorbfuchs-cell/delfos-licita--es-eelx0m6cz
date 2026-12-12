@@ -62,9 +62,6 @@ export default function Fontes() {
   const porApi = fontes.filter((f) => f.tipo === 'pncp' || f.tipo === 'comprasgov')
   const porPncp = fontes.filter((f) => f.tipo === 'portal' && f.ativa)
   const fora = fontes.filter((f) => !f.ativa)
-  const porApi = fontes.filter((f) => f.tipo === 'pncp' || f.tipo === 'comprasgov')
-  const porPncp = fontes.filter((f) => f.tipo === 'portal' && f.ativa)
-  const fora = fontes.filter((f) => !f.ativa)
 
   return (
     <div className="space-y-5">
