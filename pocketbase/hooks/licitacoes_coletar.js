@@ -405,6 +405,7 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
           st.prop = { uf: 0, p: 1 }
           st.ciclo++
         }
+        if (st.prop.uf < 0) st.prop.uf = 0
         var uf = estados[st.prop.uf]
         var urlP =
           'https://pncp.gov.br/api/consulta/v1/contratacoes/proposta?dataFinal=' +
@@ -421,10 +422,14 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
           log.push('propostas ' + uf + ' p' + st.prop.p + ' HTTP ' + rp.status)
           st.prop.tent = (st.prop.tent || 0) + 1
           // portal lento não pode travar a fila: depois de 2 tentativas segue adiante
-          if (st.prop.tent >= 2) {
+          if (st.prop.tent >= 3) {
             st.prop.tent = 0
             st.prop.p = 1
             st.prop.uf++
+            if (st.prop.uf >= estados.length) {
+              st.prop.uf = 0
+              st.ciclo++
+            }
           }
         } else {
           st.prop.tent = 0
