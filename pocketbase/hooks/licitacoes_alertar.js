@@ -3,7 +3,7 @@
 // Roda junto com a coleta (a cada 5 min) mas só manda e-mail quando há algo
 // novo e com prazo curto, no máximo 1 vez por dia.
 routerAdd('POST', '/backend/v1/licitacoes/alertar', (e) => {
-  const secret = (e.requestInfo().headers['x-cron-secret'] || []).join('')
+  const secret = e.request.header.get('X-Cron-Secret') || ''
   const esperado = $secrets.get('LICITA_CRON_SECRET')
   if (!esperado || secret !== esperado) {
     return e.json(401, { ok: false, erro: 'segredo invalido' })
