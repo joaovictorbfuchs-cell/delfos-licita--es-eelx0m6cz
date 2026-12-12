@@ -29,19 +29,14 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate",
-            "onUpdate"
-          ]
+          "autodateTriggers": ["onCreate", "onUpdate"]
         },
         {
           "name": "alertar_email",
@@ -83,13 +78,7 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": [
-            "pncp",
-            "comprasgov",
-            "portal",
-            "diario",
-            "tribunal"
-          ]
+          "selectValues": ["pncp", "comprasgov", "portal", "diario", "tribunal"]
         },
         {
           "name": "url",
@@ -114,12 +103,7 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": [
-            "ok",
-            "parcial",
-            "bloqueado",
-            "pendente"
-          ]
+          "selectValues": ["ok", "parcial", "bloqueado", "pendente"]
         },
         {
           "name": "observacao",
@@ -144,24 +128,17 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate",
-            "onUpdate"
-          ]
+          "autodateTriggers": ["onCreate", "onUpdate"]
         }
       ],
-      "indexes": [
-        "CREATE UNIQUE INDEX idx_fontes_chave ON fontes (chave)"
-      ]
+      "indexes": ["CREATE UNIQUE INDEX idx_fontes_chave ON fontes (chave)"]
     },
     {
       "name": "perfis_busca",
@@ -233,19 +210,14 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate",
-            "onUpdate"
-          ]
+          "autodateTriggers": ["onCreate", "onUpdate"]
         }
       ],
       "indexes": []
@@ -278,12 +250,7 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": [
-            "rodando",
-            "ok",
-            "parcial",
-            "erro"
-          ]
+          "selectValues": ["rodando", "ok", "parcial", "erro"]
         },
         {
           "name": "modo",
@@ -338,24 +305,17 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate",
-            "onUpdate"
-          ]
+          "autodateTriggers": ["onCreate", "onUpdate"]
         }
       ],
-      "indexes": [
-        "CREATE INDEX idx_exec_inicio ON execucoes_coleta (inicio DESC)"
-      ]
+      "indexes": ["CREATE INDEX idx_exec_inicio ON execucoes_coleta (inicio DESC)"]
     },
     {
       "name": "editais",
@@ -403,12 +363,7 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": [
-            "F",
-            "E",
-            "M",
-            "N"
-          ]
+          "selectValues": ["F", "E", "M", "N"]
         },
         {
           "name": "uf",
@@ -517,13 +472,7 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": [
-            "novo",
-            "analisar",
-            "participando",
-            "descartado",
-            "encerrado"
-          ]
+          "selectValues": ["novo", "analisar", "participando", "descartado", "encerrado"]
         },
         {
           "name": "observacao",
@@ -554,19 +503,14 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate",
-            "onUpdate"
-          ]
+          "autodateTriggers": ["onCreate", "onUpdate"]
         },
         {
           "name": "descricao_filtro",
@@ -631,24 +575,17 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate",
-            "onUpdate"
-          ]
+          "autodateTriggers": ["onCreate", "onUpdate"]
         }
       ],
-      "indexes": [
-        "CREATE UNIQUE INDEX idx_estado_chave ON estado_coleta (chave)"
-      ]
+      "indexes": ["CREATE UNIQUE INDEX idx_estado_chave ON estado_coleta (chave)"]
     },
     {
       "name": "oportunidades",
@@ -672,13 +609,7 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": [
-            "pee",
-            "universidade",
-            "ppp",
-            "fomento",
-            "outro"
-          ]
+          "selectValues": ["pee", "universidade", "ppp", "fomento", "outro"]
         },
         {
           "name": "promotor",
@@ -727,12 +658,7 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": [
-            "aberta",
-            "encerrada",
-            "prevista",
-            "analisar"
-          ]
+          "selectValues": ["aberta", "encerrada", "prevista", "analisar"]
         },
         {
           "name": "link",
@@ -763,19 +689,14 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate",
-            "onUpdate"
-          ]
+          "autodateTriggers": ["onCreate", "onUpdate"]
         }
       ],
       "indexes": [
