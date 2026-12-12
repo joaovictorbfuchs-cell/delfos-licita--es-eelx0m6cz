@@ -1,3 +1,4 @@
+// versao 2
 // Alerta por e-mail: o app não descobre edital sozinho para o João saber.
 // Roda junto com a coleta (a cada 5 min) mas só manda e-mail quando há algo
 // novo e com prazo curto, no máximo 1 vez por dia.

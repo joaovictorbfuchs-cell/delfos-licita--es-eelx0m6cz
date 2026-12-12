@@ -1,3 +1,4 @@
+// versao 2
 // GET /backend/v1/licitacoes/avisos — o que merece atenção agora.
 // A varredura roda a cada 5 minutos; sem isto o João só descobre abrindo a tela.
 routerAdd('GET', '/backend/v1/licitacoes/avisos', (e) => {
