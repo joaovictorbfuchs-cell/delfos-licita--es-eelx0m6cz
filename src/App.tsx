@@ -30,6 +30,10 @@ const App = () => (
       <Sonner />
       <Routes>
         <Route path="/login" element={<Login />} />
+        {/* O link do e-mail de redefinição aponta para /reset-password (é o
+            caminho que a plataforma usa no {RESET_URL}). A rota em português
+            fica como apelido para links antigos. */}
+        <Route path="/reset-password" element={<RedefinirSenha />} />
         <Route path="/redefinir-senha" element={<RedefinirSenha />} />
         <Route
           element={
