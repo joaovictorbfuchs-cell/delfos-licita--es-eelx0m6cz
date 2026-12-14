@@ -6,7 +6,9 @@ try {
   cronRemove('licitacoes_coleta')
 } catch (err) {}
 
-cronAdd('licitacoes_coleta', '0 7,15 * * 1-5', () => {
+// O servidor roda em UTC (medido: new Date() devolve GMT+0000). Brasília é UTC-3,
+// então 7h e 15h aqui são 10h e 18h no cron. O dia da semana é o mesmo.
+cronAdd('licitacoes_coleta', '0 10,18 * * 1-5', () => {
   const base = ($secrets.get('SELF_URL') || '').replace(/\/+$/, '')
   const secret = $secrets.get('LICITA_CRON_SECRET') || ''
   if (!base || !secret) {
