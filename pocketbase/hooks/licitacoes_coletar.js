@@ -307,6 +307,8 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
 
   function rodar(maxReq, prazoMs) {
     var viradas = 0
+    var abandonadas = 0
+    var ufAtual = -1
     var t0 = new Date().getTime()
     var perfis = $app.findRecordsByFilter('perfis_busca', 'ativo = true', 'created', 0, 0)
     if (!perfis.length) return { erro: 'nenhum perfil ativo' }
@@ -403,9 +405,11 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
         }
       } else {
         if (st.prop.uf >= estados.length) {
+          // volta completa so quando todas as UFs foram realmente percorridas
+          if (abandonadas === 0) viradas++
+          abandonadas = 0
           st.prop = { uf: 0, p: 1 }
           st.ciclo++
-          viradas++
         }
         if (st.prop.uf < 0) st.prop.uf = 0
         var uf = estados[st.prop.uf]
@@ -427,11 +431,11 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
           if (st.prop.tent >= 3) {
             st.prop.tent = 0
             st.prop.p = 1
+            abandonadas++
             st.prop.uf++
             if (st.prop.uf >= estados.length) {
               st.prop.uf = 0
               st.ciclo++
-              viradas++
             }
           }
         } else {
