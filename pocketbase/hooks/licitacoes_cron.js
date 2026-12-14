@@ -1,31 +1,77 @@
-// Cron da varredura: chama a rota do coletor com prazo curto para não estourar o gateway.
-cronAdd('licitacoes_coleta', '*/5 * * * *', () => {
+// Duas janelas por dia, de segunda a sexta: 7h e 15h.
+// Antes rodava a cada 5 minutos e o PNCP respondia 429 (excesso de requisições),
+// derrubando páginas inteiras. Duas janelas com vários blocos seguidos cobrem
+// mais páginas com muito menos pressão sobre a API.
+cronAdd('licitacoes_coleta', '0 7,15 * * 1-5', () => {
   const base = ($secrets.get('SELF_URL') || '').replace(/\/+$/, '')
   const secret = $secrets.get('LICITA_CRON_SECRET') || ''
   if (!base || !secret) {
     $app.logger().error('coleta licitacoes: SELF_URL ou LICITA_CRON_SECRET ausente')
     return
   }
-  try {
-    const res = $http.send({
-      url: base + '/backend/v1/licitacoes/coletar',
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Cron-Secret': secret },
-      body: JSON.stringify({ max_requisicoes: 20, prazo_ms: 50000 }),
-      timeout: 90,
-    })
-    $app
-      .logger()
-      .info(
-        'coleta licitacoes',
-        'status',
-        res.statusCode,
-        'corpo',
-        String(res.body || '').substring(0, 300),
-      )
-  } catch (err) {
-    $app.logger().error('coleta licitacoes falhou', 'erro', String(err))
+
+  // Cada bloco pega até 20 requisições. Até 10 blocos por janela, com pausa de
+  // 40 s entre eles: mais páginas por dia e muito menos pressão que o de 5 min.
+  let totalLidos = 0
+  let totalNovos = 0
+  let blocos = 0
+  let virada = false
+  for (let i = 0; i < 10; i++) {
+    try {
+      const res = $http.send({
+        url: base + '/backend/v1/licitacoes/coletar',
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Cron-Secret': secret },
+        body: JSON.stringify({ max_requisicoes: 20, prazo_ms: 80000 }),
+        timeout: 120,
+      })
+      blocos++
+      let corpo = res.json || {}
+      if (typeof corpo === 'string') {
+        try {
+          corpo = JSON.parse(corpo)
+        } catch (_) {
+          corpo = {}
+        }
+      }
+      const lidos = corpo.lidos || 0
+      const novos = corpo.novos || 0
+      totalLidos += lidos
+      totalNovos += novos
+      if (corpo.esgotado) virada = true
+      $app
+        .logger()
+        .info(
+          'coleta licitacoes bloco ' + (i + 1),
+          'status',
+          res.statusCode,
+          'lidos',
+          lidos,
+          'novos',
+          novos,
+          'prog',
+          JSON.stringify(corpo.progresso || {}).substring(0, 160),
+        )
+      // esgotou o dia? encerra a janela mais cedo
+      if (corpo.esgotado) break
+    } catch (err) {
+      $app.logger().error('coleta licitacoes bloco ' + (i + 1) + ' falhou', 'erro', String(err))
+    }
+    // uma volta completa em RS/SC/PR já foi lida nesta janela: para
+    if (totalLidos > 0 && i > 0 && virada) break
+    sleep(40000)
   }
+  $app
+    .logger()
+    .info(
+      'coleta licitacoes janela encerrada',
+      'blocos',
+      blocos,
+      'lidos',
+      totalLidos,
+      'novos',
+      totalNovos,
+    )
 
   // Depois de coletar, confere se há algo que mereça aviso por e-mail.
   try {
