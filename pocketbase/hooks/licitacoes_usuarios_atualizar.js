@@ -42,10 +42,17 @@ routerAdd('POST', '/backend/v1/licitacoes/usuarios/atualizar', (e) => {
   if (souEu && corpo.senha !== undefined) {
     const atual = String(corpo.senha_atual || '')
     if (!atual) return e.json(400, { ok: false, erro: 'Informe a senha atual.' })
+    let confere = false
+    let motivo = ''
     try {
-      $app.authWithPassword(id, 'users', atual)
+      // método do próprio registro (PocketBase v0.23+)
+      confere = u.validatePassword(atual) === true
     } catch (err) {
-      return e.json(403, { ok: false, erro: 'A senha atual nao confere.' })
+      motivo = String(err).substring(0, 100)
+      confere = false
+    }
+    if (!confere) {
+      return e.json(403, { ok: false, erro: 'A senha atual nao confere.', detalhe: motivo })
     }
   }
 
