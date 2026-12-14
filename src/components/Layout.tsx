@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { FileSearch, SlidersHorizontal, Radio, LogOut, Sparkles } from 'lucide-react'
+import { FileSearch, SlidersHorizontal, Radio, LogOut, Sparkles, Settings } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import pb from '@/lib/pocketbase/client'
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,7 @@ const abas = [
   { para: '/oportunidades', rotulo: 'Chamadas e fomento', icone: Sparkles },
   { para: '/perfis', rotulo: 'Filtros de interesse', icone: SlidersHorizontal },
   { para: '/fontes', rotulo: 'Fontes monitoradas', icone: Radio },
+  { para: '/configuracoes', rotulo: 'Configurações', icone: Settings },
 ]
 
 export default function Layout() {
@@ -57,7 +58,9 @@ export default function Layout() {
             })}
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            {usuario?.email && <span className="text-[11px] text-slate-500">{usuario.email}</span>}
+            {usuario?.email && (
+              <span className="hidden text-[11px] text-slate-500 sm:inline">{usuario.email}</span>
+            )}
             <Button size="sm" variant="ghost" onClick={sair}>
               <LogOut className="mr-1 h-4 w-4" /> sair
             </Button>
@@ -68,8 +71,7 @@ export default function Layout() {
         <Outlet />
       </main>
       <footer className="border-t bg-white py-3 text-center text-[11px] text-slate-500">
-        Varredura automática · PNCP (RS, SC e PR) e Compras.gov.br (federal) · chamadas públicas
-        conferidas manualmente
+        Varredura às 7h e 15h, de segunda a sexta · PNCP (RS, SC e PR) e Compras.gov.br (federal)
       </footer>
     </div>
   )

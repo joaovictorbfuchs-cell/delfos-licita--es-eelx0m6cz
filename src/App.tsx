@@ -10,6 +10,8 @@ import Perfis from './pages/Perfis'
 import Fontes from './pages/Fontes'
 import Login from './pages/Login'
 import Oportunidades from './pages/Oportunidades'
+import Configuracoes from './pages/Configuracoes'
+import RedefinirSenha from './pages/RedefinirSenha'
 import pb from '@/lib/pocketbase/client'
 
 // Sem sessão válida, qualquer rota cai no login.
@@ -28,6 +30,7 @@ const App = () => (
       <Sonner />
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/redefinir-senha" element={<RedefinirSenha />} />
         <Route
           element={
             <Protegido>
@@ -39,6 +42,7 @@ const App = () => (
           <Route path="/oportunidades" element={<Oportunidades />} />
           <Route path="/perfis" element={<Perfis />} />
           <Route path="/fontes" element={<Fontes />} />
+          <Route path="/configuracoes" element={<Configuracoes />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>

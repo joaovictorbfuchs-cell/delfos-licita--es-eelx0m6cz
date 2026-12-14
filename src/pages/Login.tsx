@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Loader2, LockKeyhole } from 'lucide-react'
+import EsqueciSenha from '@/components/EsqueciSenha'
 import pb from '@/lib/pocketbase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -41,6 +42,7 @@ export default function Login() {
   const [primeiroAcesso, setPrimeiroAcesso] = useState<boolean | null>(null)
   const [carregando, setCarregando] = useState(false)
   const [erro, setErro] = useState('')
+  const [esqueci, setEsqueci] = useState(false)
 
   useEffect(() => {
     let vivo = true
@@ -114,6 +116,8 @@ export default function Login() {
           <div className="flex items-center justify-center py-8 text-xs text-slate-500">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" /> verificando acesso…
           </div>
+        ) : esqueci ? (
+          <EsqueciSenha aoVoltar={() => setEsqueci(false)} />
         ) : (
           <form onSubmit={entrar} className="space-y-3">
             {podeCriar && (
@@ -159,6 +163,19 @@ export default function Login() {
               )}
               {podeCriar ? 'criar conta e entrar' : 'entrar'}
             </Button>
+
+            {!podeCriar && (
+              <button
+                type="button"
+                onClick={() => {
+                  setErro('')
+                  setEsqueci(true)
+                }}
+                className="w-full text-center text-[11px] text-emerald-700 underline-offset-2 hover:underline"
+              >
+                esqueci minha senha
+              </button>
+            )}
           </form>
         )}
 
