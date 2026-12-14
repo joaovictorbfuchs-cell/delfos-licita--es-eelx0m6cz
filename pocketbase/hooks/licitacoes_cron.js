@@ -2,6 +2,10 @@
 // Antes rodava a cada 5 minutos e o PNCP respondia 429 (excesso de requisições),
 // derrubando páginas inteiras. Duas janelas com vários blocos seguidos cobrem
 // mais páginas com muito menos pressão sobre a API.
+try {
+  cronRemove('licitacoes_coleta')
+} catch (err) {}
+
 cronAdd('licitacoes_coleta', '0 7,15 * * 1-5', () => {
   const base = ($secrets.get('SELF_URL') || '').replace(/\/+$/, '')
   const secret = $secrets.get('LICITA_CRON_SECRET') || ''
