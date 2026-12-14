@@ -22,13 +22,20 @@ cronAdd('licitacoes_coleta', '0 10,18 * * 1-5', () => {
   let totalNovos = 0
   let blocos = 0
   let virada = false
+  // teto de 12 minutos: um cron que roda meia hora ocupa o pod e não termina
+  const inicio = new Date().getTime()
+  const TETO_MS = 12 * 60 * 1000
   for (let i = 0; i < 10; i++) {
+    if (new Date().getTime() - inicio > TETO_MS) {
+      $app.logger().info('coleta licitacoes: teto de tempo da janela atingido')
+      break
+    }
     try {
       const res = $http.send({
         url: base + '/backend/v1/licitacoes/coletar',
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Cron-Secret': secret },
-        body: JSON.stringify({ max_requisicoes: 20, prazo_ms: 80000 }),
+        body: JSON.stringify({ max_requisicoes: 20, prazo_ms: 50000 }),
         timeout: 120,
       })
       blocos++
