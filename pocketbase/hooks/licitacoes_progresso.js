@@ -16,7 +16,5 @@ routerAdd('GET', '/backend/v1/licitacoes/progresso', (e) => {
     voltas: estados.ciclo || 0,
     federal_pagina: fed.p || 1,
     editais: $app.countRecords('editais'),
-    hora_local: String(new Date()),
-    fuso: new Date().getTimezoneOffset(),
   })
 })
