@@ -102,15 +102,17 @@ export default function Fontes() {
                     <p className="mt-1.5 text-[11px] leading-snug text-slate-600">{f.observacao}</p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <Badge variant={f.ativa ? 'default' : 'secondary'}>
-                      {f.ativa
-                        ? f.tipo === 'pncp' || f.tipo === 'comprasgov'
-                          ? 'lendo por API'
-                          : 'chega pelo PNCP'
-                        : 'não integrada'}
-                    </Badge>
-                    {f.total_editais > 0 && (
-                      <p className="mt-1 text-[11px] text-slate-500">{f.total_editais} editais</p>
+                    {f.tipo === 'portal' ? (
+                      <Badge variant="secondary">chega pelo PNCP</Badge>
+                    ) : (
+                      <Badge variant={f.ativa ? 'default' : 'secondary'}>
+                        {f.ativa ? 'lendo por API' : 'não integrada'}
+                      </Badge>
+                    )}
+                    {f.tipo !== 'portal' && f.total_editais > 0 && (
+                      <p className="mt-1 text-[11px] text-slate-500">
+                        {f.total_editais} editais vieram por aqui
+                      </p>
                     )}
                   </div>
                 </div>

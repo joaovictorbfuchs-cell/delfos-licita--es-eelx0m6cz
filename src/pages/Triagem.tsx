@@ -47,6 +47,14 @@ import {
   Perfil,
 } from '@/lib/licitacoes'
 
+// Quando você decide, o cartão sai da lista que está vendo — é o que faz o
+// botão ter efeito visível. Ele não some do app: vai para o filtro de status
+// correspondente (Descartados, Em análise, Participando).
+function saiDaLista(filtro: string, novo: string) {
+  if (filtro === 'todos') return true
+  return filtro !== novo
+}
+
 const STATUS = [
   { valor: 'todos', rotulo: 'Todos' },
   { valor: 'novo', rotulo: 'Novos' },
@@ -225,9 +233,30 @@ export default function Triagem() {
   async function definirStatus(e: Edital, novo: string) {
     try {
       await mudarStatus(e.id, novo)
-      setEditais((antes) => antes.map((i) => (i.id === e.id ? { ...i, status: novo } : i)))
-      if (aberto && aberto.id === e.id) setAberto({ ...aberto, status: novo })
+      // o servidor confirmou; agora a tela precisa refletir, não só o banco
+      const sai = saiDaLista(status, novo)
+      if (sai) {
+        setEditais((antes) => antes.filter((i) => i.id !== e.id))
+        setTotal((n) => Math.max(0, n - 1))
+      } else {
+        setEditais((antes) => antes.map((i) => (i.id === e.id ? { ...i, status: novo } : i)))
+      }
+      if (aberto && aberto.id === e.id) {
+        setAberto(sai ? null : { ...aberto, status: novo })
+      }
       carregarNumeros()
+      const rotulo: Record<string, string> = {
+        novo: 'de volta em Novos',
+        analisar: 'em Em análise',
+        participando: 'em Participando',
+        descartado: 'em Descartados',
+        encerrado: 'em Encerrados',
+      }
+      toast({
+        title: 'Salvo',
+        description:
+          (rotulo[novo] || novo) + (sai ? ' — saiu desta lista' : ' — continua nesta lista'),
+      })
     } catch (err) {
       toast({ title: 'Não consegui salvar', description: String(err), variant: 'destructive' })
     }
@@ -503,10 +532,11 @@ export default function Triagem() {
                     </Button>
                     <Button
                       size="sm"
-                      variant="ghost"
+                      variant={e.status === 'descartado' ? 'secondary' : 'ghost'}
+                      className="text-slate-500"
                       onClick={() => definirStatus(e, 'descartado')}
                     >
-                      <ThumbsDown className="h-4 w-4 text-slate-400" />
+                      <ThumbsDown className="mr-1 h-3.5 w-3.5" /> descartar
                     </Button>
                   </div>
                 </div>
