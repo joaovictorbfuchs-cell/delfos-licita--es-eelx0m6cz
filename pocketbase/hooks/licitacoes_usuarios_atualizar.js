@@ -37,6 +37,18 @@ routerAdd('POST', '/backend/v1/licitacoes/usuarios/atualizar', (e) => {
     return e.json(404, { ok: false, erro: 'Usuario nao encontrado.' })
   }
 
+  // Trocar a PRÓPRIA senha exige a senha atual: sem isso, alguém que pegasse a
+  // sessão aberta trocaria a senha e tomaria a conta.
+  if (souEu && corpo.senha !== undefined) {
+    const atual = String(corpo.senha_atual || '')
+    if (!atual) return e.json(400, { ok: false, erro: 'Informe a senha atual.' })
+    try {
+      $app.authWithPassword(id, 'users', atual)
+    } catch (err) {
+      return e.json(403, { ok: false, erro: 'A senha atual nao confere.' })
+    }
+  }
+
   const senhaNova = corpo.senha !== undefined ? String(corpo.senha || '') : null
   if (senhaNova !== null) {
     if (senhaNova.length < 8) {

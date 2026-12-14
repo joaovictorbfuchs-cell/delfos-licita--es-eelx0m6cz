@@ -34,6 +34,7 @@ export default function Configuracoes() {
   const { toast } = useToast()
   const eu = pb.authStore.record
 
+  const [senhaAtual, setSenhaAtual] = useState('')
   const [senha, setSenha] = useState('')
   const [confirmar, setConfirmar] = useState('')
   const [mostrar, setMostrar] = useState(false)
@@ -89,20 +90,19 @@ export default function Configuracoes() {
     }
     setSalvandoSenha(true)
     try {
-      await pb.collection('users').update(eu!.id, {
-        oldPassword: senha,
-        password: senha,
-        passwordConfirm: confirmar,
+      const r = await pb.send('/backend/v1/licitacoes/usuarios/atualizar', {
+        method: 'POST',
+        body: { id: eu!.id, senha, senha_atual: senhaAtual },
       })
+      if (!r.ok) {
+        return toast({ title: 'Não alterou', description: r.erro, variant: 'destructive' })
+      }
       setSenhaOk(true)
       setSenha('')
       setConfirmar('')
+      setSenhaAtual('')
     } catch (err) {
-      const e = err as { status?: number }
-      toast({
-        title: e?.status === 400 ? 'Senha atual não confere' : 'Não consegui alterar',
-        variant: 'destructive',
-      })
+      toast({ title: 'Não consegui alterar', description: String(err), variant: 'destructive' })
     } finally {
       setSalvandoSenha(false)
     }
@@ -186,6 +186,16 @@ export default function Configuracoes() {
             <p className="text-sm font-medium text-slate-900">Trocar minha senha</p>
           </div>
           <form onSubmit={trocarMinhaSenha} className="space-y-2.5">
+            <label className="block">
+              <span className="mb-1 block text-[11px] font-medium text-slate-500">Senha atual</span>
+              <Input
+                type="password"
+                value={senhaAtual}
+                onChange={(e) => setSenhaAtual(e.target.value)}
+                placeholder="a que você usa hoje"
+                required
+              />
+            </label>
             <label className="block">
               <span className="mb-1 block text-[11px] font-medium text-slate-500">Nova senha</span>
               <div className="relative">
