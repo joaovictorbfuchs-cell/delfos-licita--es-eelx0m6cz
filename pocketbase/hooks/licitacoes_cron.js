@@ -25,7 +25,7 @@ cronAdd('licitacoes_coleta', '0 10,18 * * 1-5', () => {
   // teto de 12 minutos: um cron que roda meia hora ocupa o pod e não termina
   const inicio = new Date().getTime()
   const TETO_MS = 12 * 60 * 1000
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 8; i++) {
     if (new Date().getTime() - inicio > TETO_MS) {
       $app.logger().info('coleta licitacoes: teto de tempo da janela atingido')
       break
@@ -35,8 +35,10 @@ cronAdd('licitacoes_coleta', '0 10,18 * * 1-5', () => {
         url: base + '/backend/v1/licitacoes/coletar',
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Cron-Secret': secret },
-        body: JSON.stringify({ max_requisicoes: 20, prazo_ms: 50000 }),
-        timeout: 120,
+        // 12 páginas a 3 s por chamada cabem em ~45 s; o prazo de 75 s dá folga
+        // para a leitura e para uma espera curta de 429.
+        body: JSON.stringify({ max_requisicoes: 12, prazo_ms: 75000 }),
+        timeout: 150,
       })
       blocos++
       let corpo = res.json || {}
@@ -72,7 +74,7 @@ cronAdd('licitacoes_coleta', '0 10,18 * * 1-5', () => {
     }
     // uma volta completa em RS/SC/PR já foi lida nesta janela: para
     if (totalLidos > 0 && i > 0 && virada) break
-    sleep(40000)
+    sleep(5000)
   }
   $app
     .logger()

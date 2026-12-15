@@ -172,9 +172,16 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
     } catch (err) {
       return { ok: false, status: 0 }
     }
-    if (res.statusCode === 200) return { ok: true, json: res.json }
-    if (res.statusCode === 204) return { ok: true, json: null }
-    return { ok: false, status: res.statusCode }
+    if (res.statusCode === 200) return { ok: true, json: res.json, headers: res.headers || {} }
+    if (res.statusCode === 204) return { ok: true, json: null, headers: res.headers || {} }
+    // 429/503: o servidor diz quanto esperar; sem isso a espera é chute
+    var esperar = 0
+    try {
+      var h = res.headers || {}
+      var ra = h['Retry-After'] || h['retry-after']
+      if (ra && String(ra).length) esperar = parseInt(String(ra), 10) || 0
+    } catch (_) {}
+    return { ok: false, status: res.statusCode, esperar: esperar }
   }
 
   // Classifica o órgão comprador. Universidade e instituto federal têm demanda
@@ -427,7 +434,27 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
           falhas++
           log.push('propostas ' + uf + ' p' + st.prop.p + ' HTTP ' + rp.status)
           st.prop.tent = (st.prop.tent || 0) + 1
-          // portal lento não pode travar a fila: depois de 2 tentativas segue adiante
+          st.espera = st.espera || 0
+
+          // 429 e 503 são ritmo, não defeito: esperar é a correção. Insistir na
+          // mesma página é o que fazia o PNCP bloquear por mais tempo.
+          if (rp.status === 429 || rp.status === 503) {
+            var seg = rp.esperar > 0 ? rp.esperar : 15 * st.prop.tent
+            if (seg > 60) seg = 60
+            st.espera += seg
+            // se o bloqueio passar de 3 minutos, encerra o bloco e devolve o que
+            // já foi lido: a próxima execução continua de onde parou
+            if (st.espera > 180) {
+              falhas--
+              log.push('PNCP pediu pausa longa; encerrando este bloco e retomando depois')
+              break
+            }
+            sleep(seg * 1000)
+            reqs--
+            continue
+          }
+
+          // erro de verdade: depois de 3 tentativas segue para a próxima UF
           if (st.prop.tent >= 3) {
             st.prop.tent = 0
             st.prop.p = 1
@@ -458,7 +485,9 @@ routerAdd('POST', '/backend/v1/licitacoes/coletar', (e) => {
       }
 
       gravarEstado('cursor_v3', JSON.stringify(st))
-      sleep(150)
+      // Ritmo medido no PNCP em 15/12/2026: com 50 por pagina, 3 segundos entre
+      // chamadas passa sem 429; abaixo disso o servidor bloqueia por um tempo.
+      sleep(3000)
     }
     gravarEstado('cursor_v3', JSON.stringify(st))
 
