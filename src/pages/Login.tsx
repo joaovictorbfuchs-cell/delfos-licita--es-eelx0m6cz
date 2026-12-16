@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Loader2, LockKeyhole } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import EsqueciSenha from '@/components/EsqueciSenha'
 import pb from '@/lib/pocketbase/client'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Card } from '@/components/ui/card'
+import {
+  AuthShell,
+  Alerta,
+  CampoEmail,
+  CampoSenha,
+  BotaoPrincipal,
+  LinkTexto,
+} from '@/components/AuthDelfos'
 
 type ErroPb = {
   status?: number
@@ -34,6 +39,9 @@ function mensagem(err: unknown) {
   return String(err)
 }
 
+// Tela padronizada — 16/12/2026 (mesmo desenho em todos os projetos do Skip).
+// Preserva o primeiro acesso: enquanto não existe conta, a tela cria a do
+// administrador; depois disso, só login.
 export default function Login() {
   const navegar = useNavigate()
   const [email, setEmail] = useState('')
@@ -79,7 +87,6 @@ export default function Login() {
           const emailJaExiste =
             e.status === 400 &&
             (msg.includes('unique') || JSON.stringify(e.response?.data || {}).includes('unique'))
-          // conta já existente: tenta o login; outro erro vira a explicação
           if (!emailJaExiste) falhaCriacao = criacao
         }
       }
@@ -99,92 +106,84 @@ export default function Login() {
 
   const podeCriar = primeiroAcesso !== false
 
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <Card className="w-full max-w-sm p-6">
-        <div className="mb-5 flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-md bg-emerald-600 text-sm font-bold text-white">
-            D
-          </span>
-          <div className="leading-tight">
-            <p className="text-sm font-semibold text-slate-900">Delfos Licitações</p>
-            <p className="text-[11px] text-slate-500">radar de oportunidades públicas</p>
-          </div>
+  if (primeiroAcesso === null) {
+    return (
+      <AuthShell titulo="Acesso restrito" subtitulo="Licitações">
+        <div className="flex items-center justify-center py-8 text-xs text-slate-500">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" /> verificando acesso…
         </div>
+      </AuthShell>
+    )
+  }
 
-        {primeiroAcesso === null ? (
-          <div className="flex items-center justify-center py-8 text-xs text-slate-500">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" /> verificando acesso…
+  if (esqueci) {
+    return (
+      <AuthShell titulo="Recuperar acesso" subtitulo="Licitações">
+        <EsqueciSenha aoVoltar={() => setEsqueci(false)} />
+      </AuthShell>
+    )
+  }
+
+  return (
+    <AuthShell titulo="Acesso restrito" subtitulo="Licitações">
+      <form onSubmit={entrar} className="space-y-4">
+        {erro && <Alerta tipo="erro">{erro}</Alerta>}
+
+        {podeCriar && (
+          <div>
+            <label
+              htmlFor="nome"
+              className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+            >
+              Seu nome
+            </label>
+            <input
+              id="nome"
+              value={nome}
+              onChange={(e) => setNome(e.target.value)}
+              placeholder="João Victor"
+              className="w-full h-11 px-3 rounded-xl border border-slate-200 bg-slate-50/60 text-sm text-slate-900 outline-none transition focus:border-slate-400 focus:bg-white focus:ring-2 focus:ring-slate-900/10"
+            />
           </div>
-        ) : esqueci ? (
-          <EsqueciSenha aoVoltar={() => setEsqueci(false)} />
-        ) : (
-          <form onSubmit={entrar} className="space-y-3">
-            {podeCriar && (
-              <label className="block">
-                <span className="mb-1 block text-[11px] font-medium text-slate-500">Seu nome</span>
-                <Input
-                  value={nome}
-                  onChange={(e) => setNome(e.target.value)}
-                  placeholder="João Victor"
-                />
-              </label>
-            )}
-            <label className="block">
-              <span className="mb-1 block text-[11px] font-medium text-slate-500">E-mail</span>
-              <Input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="voce@delfos.eng.br"
-                required
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-[11px] font-medium text-slate-500">Senha</span>
-              <Input
-                type="password"
-                value={senha}
-                onChange={(e) => setSenha(e.target.value)}
-                placeholder="mínimo de 8 caracteres"
-                required
-              />
-            </label>
+        )}
 
-            {erro && (
-              <p className="rounded-md bg-rose-50 px-2.5 py-2 text-xs text-rose-700">{erro}</p>
-            )}
+        <CampoEmail valor={email} onChange={setEmail} placeholder="voce@delfos.eng.br" />
 
-            <Button type="submit" className="w-full" disabled={carregando}>
-              {carregando ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <LockKeyhole className="mr-2 h-4 w-4" />
-              )}
-              {podeCriar ? 'criar conta e entrar' : 'entrar'}
-            </Button>
-
-            {!podeCriar && (
+        <div>
+          <CampoSenha
+            id="senha"
+            rotulo="Senha"
+            valor={senha}
+            onChange={setSenha}
+            placeholder={podeCriar ? 'mínimo de 8 caracteres' : '••••••••'}
+            autoComplete={podeCriar ? 'new-password' : 'current-password'}
+          />
+          {!podeCriar && (
+            <div className="mt-1.5 text-right">
               <button
                 type="button"
                 onClick={() => {
                   setErro('')
                   setEsqueci(true)
                 }}
-                className="w-full text-center text-[11px] text-emerald-700 underline-offset-2 hover:underline"
+                className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 underline-offset-2 hover:underline"
               >
-                esqueci minha senha
+                Esqueci minha senha
               </button>
-            )}
-          </form>
-        )}
+            </div>
+          )}
+        </div>
 
-        <p className="mt-4 text-[11px] leading-relaxed text-slate-500">
+        <BotaoPrincipal carregando={carregando}>
+          {podeCriar ? 'Criar conta e entrar' : 'Entrar no painel'}
+        </BotaoPrincipal>
+
+        <p className="text-[11px] leading-relaxed text-slate-500 pt-1">
           {podeCriar
             ? 'Primeiro acesso: a conta criada aqui será a do administrador. Depois disso o cadastro fecha e só quem já tem conta entra.'
             : 'Acesso restrito. Para liberar um novo usuário, peça ao administrador.'}
         </p>
-      </Card>
-    </div>
+      </form>
+    </AuthShell>
   )
 }
