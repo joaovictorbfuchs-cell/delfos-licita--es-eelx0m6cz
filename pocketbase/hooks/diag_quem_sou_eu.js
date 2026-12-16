@@ -27,7 +27,7 @@ routerAdd('GET', '/backend/v1/diag/quem-sou-eu', (e) => {
     return e.json(500, { ok: false, erro: String(err) })
   }
 
-  const alvos = ['joaovictorbfuchs@gmail.com', 'joao@delfosengenharia.com.br']
+  const alvos = ['joaovictorbfuchs@gmail.com', 'joao@delfosengenharia.com.br', 'joao@delfos.eng.br']
   const existe = {}
   for (let i = 0; i < alvos.length; i++) {
     try {
